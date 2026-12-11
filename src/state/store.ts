@@ -1,7 +1,14 @@
 import { create } from 'zustand';
 import type { LabelMode, PositionChoice } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
+import { parseProgression, type Bar } from '../music/progression';
 import { defaultScaleFor, type ScaleType } from '../music/scales';
+import type { MediaPlayer, Rate } from '../player/types';
+import type { LoopSel, Song, SongPrefs } from '../song/types';
+import * as db from '../storage/db';
+import type { TimelineState } from '../timing/timeline';
+
+export type Screen = 'practice' | 'editor';
 
 export type AppState = {
   keyTonic: Pc;
@@ -15,9 +22,42 @@ export type AppState = {
   cyclePosition: (delta: 1 | -1) => void;
   setLabelMode: (m: LabelMode) => void;
   toggleLabel: () => void;
+
+  screen: Screen;
+  libraryOpen: boolean;
+  songs: Song[];
+  song: Song | null;
+  bars: Bar[] | null;
+  editing: Song | null;
+  setLibraryOpen: (open: boolean) => void;
+  refreshSongs: () => Promise<void>;
+  openSong: (id: string) => Promise<void>;
+  closeSong: () => void;
+  startEditor: (song: Song | null) => void;
+  leaveEditor: () => void;
+  removeSong: (id: string) => Promise<void>;
+
+  player: MediaPlayer | null;
+  setPlayer: (p: MediaPlayer | null) => void;
+  playerError: string | null;
+  setPlayerError: (e: string | null) => void;
+  playback: TimelineState | null;
+  setPlayback: (p: TimelineState | null) => void;
+  playing: boolean;
+  setPlaying: (p: boolean) => void;
+  rate: Rate;
+  setRate: (r: Rate) => void;
+  loop: LoopSel | null;
+  loopOn: boolean;
+  pendingLoopStart: number | null;
+  setLoop: (l: LoopSel | null) => void;
+  setLoopOn: (on: boolean) => void;
+  setPendingLoopStart: (b: number | null) => void;
 };
 
-export const useApp = create<AppState>((set) => ({
+const ORDER: PositionChoice[] = [0, 1, 2, 3, 4, 5];
+
+export const useApp = create<AppState>((set, get) => ({
   keyTonic: 9,
   keyMode: 'minor',
   scale: 'minorPentatonic',
@@ -28,12 +68,80 @@ export const useApp = create<AppState>((set) => ({
   setScale: (scale) => set({ scale }),
   setPosition: (position) => set({ position }),
   cyclePosition: (delta) =>
-    set((s) => {
-      // 0 (전체) sits between 5 and 1 in the cycle: … 4 5 전체 1 2 …
-      const order: PositionChoice[] = [0, 1, 2, 3, 4, 5];
-      const i = order.indexOf(s.position);
-      return { position: order[(i + delta + order.length) % order.length] };
-    }),
+    set((s) => ({ position: ORDER[(ORDER.indexOf(s.position) + delta + ORDER.length) % ORDER.length] })),
   setLabelMode: (labelMode) => set({ labelMode }),
   toggleLabel: () => set((s) => ({ labelMode: s.labelMode === 'name' ? 'degree' : 'name' })),
+
+  screen: 'practice',
+  libraryOpen: false,
+  songs: [],
+  song: null,
+  bars: null,
+  editing: null,
+  setLibraryOpen: (libraryOpen) => set({ libraryOpen }),
+  refreshSongs: async () => set({ songs: await db.listSongs() }),
+  openSong: async (id) => {
+    const song = await db.getSong(id);
+    if (!song) return;
+    const parsed = parseProgression(song.progressionText, song.beatsPerBar);
+    const prefs: SongPrefs = (await db.getSongPrefs(id)) ?? { scale: song.defaultScale, position: 1, loop: null };
+    set({
+      song,
+      bars: 'bars' in parsed ? parsed.bars : null,
+      keyTonic: song.keyTonic,
+      keyMode: song.keyMode,
+      scale: prefs.scale,
+      position: prefs.position,
+      loop: prefs.loop,
+      loopOn: false,
+      pendingLoopStart: null,
+      playback: null,
+      playing: false,
+      playerError: null,
+      screen: 'practice',
+      libraryOpen: false,
+    });
+    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode });
+  },
+  closeSong: () => {
+    set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null });
+    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode });
+  },
+  startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
+  leaveEditor: () => set({ editing: null, screen: 'practice' }),
+  removeSong: async (id) => {
+    await db.deleteSong(id);
+    if (get().song?.id === id) get().closeSong();
+    await get().refreshSongs();
+  },
+
+  player: null,
+  setPlayer: (player) => set({ player }),
+  playerError: null,
+  setPlayerError: (playerError) => set({ playerError }),
+  playback: null,
+  setPlayback: (playback) => set({ playback }),
+  playing: false,
+  setPlaying: (playing) => set({ playing }),
+  rate: 1,
+  setRate: (rate) => {
+    get().player?.setRate(rate);
+    set({ rate });
+  },
+  loop: null,
+  loopOn: false,
+  pendingLoopStart: null,
+  setLoop: (loop) => set({ loop }),
+  setLoopOn: (loopOn) => set({ loopOn }),
+  setPendingLoopStart: (pendingLoopStart) => set({ pendingLoopStart }),
 }));
+
+/** Persist per-song view prefs and app prefs whenever they change. */
+useApp.subscribe((s, prev) => {
+  if (s.song && (s.scale !== prev.scale || s.position !== prev.position || s.loop !== prev.loop) && s.song === prev.song) {
+    void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop });
+  }
+  if (s.labelMode !== prev.labelMode) {
+    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode });
+  }
+});

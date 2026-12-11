@@ -51,4 +51,27 @@ button.chip:hover { border-color: #3b4a66; color: #fff; }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; background: var(--c); }
 .legend span.ring::before { background: transparent; border: 2px dashed var(--next); width: 8px; height: 8px; }
 .legend span.hollow::before { background: transparent; border: 2px solid var(--chord); width: 8px; height: 8px; }
+.song-chip { max-width: 360px; }
+.song-chip .song-title { overflow: hidden; text-overflow: ellipsis; max-width: 240px; display: inline-block; vertical-align: bottom; }
+/* buttons, sheets */
+.btn { border: 1px solid var(--chip-line); background: var(--chip); border-radius: 8px; padding: .4rem .8rem; color: #d5d9e1; }
+.btn:hover { border-color: #3b4a66; color: #fff; }
+.btn.primary { background: var(--chord); color: #1a1206; border-color: var(--chord); font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.05); color: #1a1206; }
+.btn.primary:disabled { opacity: .4; cursor: not-allowed; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: #fff; background: var(--chip); }
+.btn.danger:hover { color: var(--root); }
+.overlay { position: fixed; inset: 0; background: rgba(4, 5, 8, .66); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; padding-top: 10vh; z-index: 20; }
+.sheet { background: #12151c; border: 1px solid #262b37; border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5); width: min(720px, 92vw); max-height: 76vh; overflow: auto; }
+.sheet > header { display: flex; align-items: center; gap: .5rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #12151c; }
+.sheet h2 { margin: 0; font-size: 1.05rem; flex: 1; }
+.library ul { list-style: none; margin: 0; padding: .5rem; }
+.library li { display: flex; align-items: center; gap: .25rem; border-radius: 10px; }
+.library li:hover, .library li.current { background: var(--panel); }
+.library .open { flex: 1; display: grid; grid-template-columns: 1.6rem 1fr; grid-template-rows: auto auto; text-align: left; background: none; border: none; padding: .6rem .7rem; column-gap: .4rem; }
+.library .src { grid-row: span 2; align-self: center; color: var(--muted); }
+.library .title { font-weight: 600; }
+.library .meta { color: var(--muted); font-size: .78rem; }
+.library .empty { padding: 2rem 1.4rem; color: var(--muted); }
 .legend span.box::before { background: #222a3a; border: 1px solid #3b4a66; border-radius: 3px; }
