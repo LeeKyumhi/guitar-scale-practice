@@ -32,4 +32,8 @@ describe('parseChord', () => {
   it('rejects unknown symbols', () => {
     expect('error' in parseChord('Hm')).toBe(true);
   });
+  it('rejects slash chords with an invalid or missing bass', () => {    expect('error' in parseChord('G/H')).toBe(true);
+    expect('error' in parseChord('Am/')).toBe(true);
+    expect('error' in parseChord('C/E')).toBe(false);
+  });
 });

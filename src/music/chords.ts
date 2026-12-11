@@ -12,7 +12,10 @@ export function isNoChord(c: ChordInfo): c is Extract<ChordInfo, { rootPc: null 
 export function parseChord(symbol: string): ChordInfo | { error: string } {
   const s = symbol.trim();
   if (/^n\.?c\.?$/i.test(s)) return { symbol: 'N.C.', rootPc: null, pcs: [] };
-  const main = s.split('/')[0];
+  const [main, ...rest] = s.split('/');
+  if (rest.length > 1 || (rest.length === 1 && !/^[A-G](#{1,2}|b{1,2}|♯|♭)?$/.test(rest[0]))) {
+    return { error: `알 수 없는 코드: ${s}` };
+  }
   const normalized = main.replace(/♯/g, '#').replace(/♭/g, 'b');
   const chord = Chord.get(normalized);
   if (!main || chord.empty || !chord.tonic) return { error: `알 수 없는 코드: ${s}` };

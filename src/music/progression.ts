@@ -3,6 +3,7 @@ import { parseChord, type ChordInfo } from './chords';
 export type ChordSlot = { chord: ChordInfo; startBeat: number; beats: number };
 export type Bar = { slots: ChordSlot[] };
 
+export const MAX_REPEAT = 64;
 const REPEAT = /\[([^\[\]]*)\]\s*[xX×]\s*(\d+)/g;
 
 export function parseProgression(text: string, beatsPerBar: 3 | 4): { bars: Bar[] } | { errors: string[] } {
@@ -11,8 +12,8 @@ export function parseProgression(text: string, beatsPerBar: 3 | 4): { bars: Bar[
 
   src = src.replace(REPEAT, (_m, body: string, count: string) => {
     const n = Number(count);
-    if (n < 1) {
-      errors.push(`반복 횟수는 1 이상이어야 해요: [${body.trim()}] x${count}`);
+    if (n < 1 || n > MAX_REPEAT) {
+      errors.push(`반복 횟수는 1~${MAX_REPEAT} 사이여야 해요: [${body.trim()}] x${count}`);
       return body;
     }
     return Array.from({ length: n }, () => body).join(' | ');

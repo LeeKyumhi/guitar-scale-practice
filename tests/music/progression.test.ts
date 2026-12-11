@@ -36,6 +36,8 @@ describe('parseProgression', () => {
     expect(errs('Am || G').length).toBeGreaterThan(0);
     expect(errs('[Am | G x2').length).toBeGreaterThan(0);
     expect(errs('[Am] x0').length).toBeGreaterThan(0);
+    expect(errs('[Am] x65').length).toBeGreaterThan(0);
+    expect(errs('[Am] x64').length).toBe(0);
     const e = errs('Am | Xyz');
     expect(e.length).toBeGreaterThan(0);
     expect(e.join(' ')).toContain('Xyz');
