@@ -1,9 +1,31 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { packLibrary, unpackLibrary } from '../storage/backup';
+import * as db from '../storage/db';
 import { pcName } from '../music/notes';
 import { useApp } from '../state/store';
 
 export function Library() {
-  const { libraryOpen, songs, song, refreshSongs, openSong, startEditor, removeSong, setLibraryOpen } = useApp();
+  const { libraryOpen, songs, song, refreshSongs, openSong, startEditor, removeSong, setLibraryOpen, showToast } = useApp();
+  const importRef = useRef<HTMLInputElement>(null);
+
+  const exportAll = async () => {
+    const json = await packLibrary(await db.listSongs(), db.getBlob);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = `fretline-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast(`${songs.length}곡을 내보냈어요`);
+  };
+
+  const importFile = async (f: File) => {
+    const out = unpackLibrary(await f.text());
+    if ('error' in out) return showToast(out.error);
+    for (const [k, b] of out.blobs) await db.putBlob(k, b);
+    for (const s of out.songs) await db.saveSong(s);
+    await refreshSongs();
+    showToast(`${out.songs.length}곡을 가져왔어요`);
+  };
 
   useEffect(() => {
     if (libraryOpen) void refreshSongs();
@@ -22,6 +44,23 @@ export function Library() {
       <section className="sheet library" role="dialog" aria-label="곡 목록">
         <header>
           <h2>내 백킹 트랙</h2>
+          <button type="button" className="btn ghost small" title="곡과 음원을 JSON 파일로 백업" disabled={songs.length === 0} onClick={() => void exportAll()}>
+            내보내기
+          </button>
+          <button type="button" className="btn ghost small" title="백업 파일에서 곡 가져오기" onClick={() => importRef.current?.click()}>
+            가져오기
+          </button>
+          <input
+            ref={importRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void importFile(f);
+            }}
+          />
           <button type="button" className="btn primary" onClick={() => startEditor(null)}>
             + 새 곡
           </button>

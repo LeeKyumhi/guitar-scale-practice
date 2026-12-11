@@ -4,8 +4,19 @@ export function NowNext() {
   const { song, playback, bars } = useApp();
   if (!song) {
     return (
-      <div className="nownext empty">
-        <span className="muted">위의 <b>♪ 백킹 트랙 고르기</b>에서 곡을 열면, 재생에 맞춰 지금 코드의 음이 지판에 켜져요.</span>
+      <div className="nownext empty onboarding">
+        <div>
+          <b className="ob-title">백킹 트랙에 맞춰 지금 코드의 음을 지판에 켜 보세요</b>
+          <ol className="ob-steps">
+            <li>유튜브 링크나 음원 파일</li>
+            <li>코드 진행 입력</li>
+            <li>첫 박부터 Space로 박자 탭</li>
+          </ol>
+        </div>
+        <button type="button" className="btn primary" onClick={() => useApp.getState().startEditor(null)}>
+          + 백킹 트랙 등록
+        </button>
+        <span className="muted">지금은 스케일 보기 모드예요. ←/→로 포지션을 바꿔 보세요.</span>
       </div>
     );
   }

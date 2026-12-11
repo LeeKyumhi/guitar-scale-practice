@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import { packLibrary, unpackLibrary, BACKUP_VERSION } from '../../src/storage/backup';
+import type { Song } from '../../src/song/types';
+
+const song = (id: string, kind: 'youtube' | 'file'): Song => ({
+  id, title: 'T' + id,
+  source: kind === 'youtube' ? { kind, videoId: 'dQw4w9WgXcQ' } : { kind, blobKey: 'b-' + id, fileName: 'x.mp3' },
+  keyTonic: 9, keyMode: 'minor', defaultScale: 'minorPentatonic', beatsPerBar: 4,
+  progressionText: 'Am | G', bpm: 90, t0: 2, createdAt: 1, updatedAt: 2,
+});
+
+describe('library backup', () => {
+  it('round-trips songs and audio files', async () => {
+    const blobs = new Map([['b-2', new Blob([new Uint8Array([1, 2, 3, 250])], { type: 'audio/mpeg' })]]);
+    const json = await packLibrary([song('1', 'youtube'), song('2', 'file')], (k) => Promise.resolve(blobs.get(k)));
+    const parsed = JSON.parse(json);
+    expect(parsed.version).toBe(BACKUP_VERSION);
+    const out = unpackLibrary(json);
+    if ('error' in out) throw new Error(out.error);
+    expect(out.songs.map((s) => s.id)).toEqual(['1', '2']);
+    const b = out.blobs.get('b-2')!;
+    expect(b.type).toBe('audio/mpeg');
+    expect([...new Uint8Array(await b.arrayBuffer())]).toEqual([1, 2, 3, 250]);
+  });
+  it('drops file songs whose audio is missing', async () => {
+    const json = await packLibrary([song('3', 'file')], () => Promise.resolve(undefined));
+    const out = unpackLibrary(json);
+    if ('error' in out) throw new Error(out.error);
+    expect(out.songs).toHaveLength(0);
+  });
+  it('rejects files that are not a Fretline backup', () => {
+    expect('error' in unpackLibrary('not json')).toBe(true);
+    expect('error' in unpackLibrary('{"version":99,"songs":[]}')).toBe(true);
+    expect('error' in unpackLibrary('{"version":1,"songs":[{"id":1}]}')).toBe(true);
+  });
+});
