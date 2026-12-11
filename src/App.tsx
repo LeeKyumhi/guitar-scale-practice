@@ -14,7 +14,7 @@ import { Library } from './ui/Library';
 import { errorMessage, MediaSlot, type SlotSource } from './ui/MediaSlot';
 import { NowNext } from './ui/NowNext';
 import { SongEditor } from './ui/SongEditor';
-import { TopBar } from './ui/TopBar';
+import { TopBar, ViewControls } from './ui/TopBar';
 import { toggleLoop, togglePlay, Transport } from './ui/Transport';
 import './styles/theme.css';
 
@@ -63,8 +63,8 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, song, libraryOpen, screen, playback, playerError } = useApp();
-  const { cyclePosition, setPosition, toggleLabel, setLabelMode, openSong, setPlayer, setPlayerError } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError } = useApp();
+  const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
   const source = usePracticeSource();
   usePlayback();
 
@@ -80,9 +80,10 @@ export default function App() {
     }
     void db.getAppPrefs().then((p) => {
       setLabelMode(p.labelMode);
+      setView(p.view);
       if (p.lastSongId) void openSong(p.lastSongId);
     });
-  }, [setLabelMode, openSong]);
+  }, [setLabelMode, setView, openSong]);
 
   const playingNow = playback?.phase === 'playing';
   const current = playingNow ? playback.current : null;
@@ -90,8 +91,8 @@ export default function App() {
   const showNext = playback ? (playback.phase === 'playing' ? playback.showNext : playback.beatsUntilStart <= 1) : false;
 
   const markers = useMemo(
-    () => computeMarkers({ keyTonic, keyMode, scale, position, labelMode, current, next, showNext }),
-    [keyTonic, keyMode, scale, position, labelMode, current, next, showNext],
+    () => computeMarkers({ keyTonic, keyMode, scale, position, labelMode, current, next, showNext, view }),
+    [keyTonic, keyMode, scale, position, labelMode, current, next, showNext, view],
   );
   const pos = useMemo(() => (position === 0 ? null : getPosition(keyTonic, scale, position)), [keyTonic, scale, position]);
 
@@ -106,6 +107,7 @@ export default function App() {
       '4': () => setPosition(4),
       '5': () => setPosition(5),
       d: () => toggleLabel(),
+      v: () => cycleView(),
       ' ': () => togglePlay(),
       l: () => toggleLoop(),
       '[': () => {
@@ -149,7 +151,10 @@ export default function App() {
         </div>
         {playerError && <p className="err banner">{errorMessage(playerError)}</p>}
         <Fretboard markers={markers} position={pos} />
-        <Legend playing={!!song} />
+        <div className="board-foot">
+          <Legend playing={!!song} />
+          <ViewControls />
+        </div>
         <BarStrip />
       </main>
       <Transport />

@@ -4,7 +4,8 @@ import { getPosition, type PositionNumber } from '../music/positions';
 import { scalePcs, type ScaleType } from '../music/scales';
 
 export type MarkerKind = 'root' | 'chord' | 'scale' | 'next';
-export type LabelMode = 'name' | 'degree';
+export type LabelMode = 'name' | 'degree' | 'chord';
+export type ViewMode = 'all' | 'position' | 'chordTones';
 export type PositionChoice = 0 | PositionNumber;
 
 export type Marker = {
@@ -27,7 +28,14 @@ export type MarkerArgs = {
   current: ChordInfo | null;
   next: ChordInfo | null;
   showNext: boolean;
+  view?: ViewMode;
 };
+
+function labelFor(pc: Pc, a: MarkerArgs): string {
+  if (a.labelMode === 'name') return spellPc(pc, a.keyTonic, a.keyMode);
+  if (a.labelMode === 'chord' && a.current && a.current.rootPc !== null) return degreeLabel(pc, a.current.rootPc);
+  return degreeLabel(pc, a.keyTonic);
+}
 
 export function computeMarkers(a: MarkerArgs): Marker[] {
   const scale = new Set(scalePcs(a.keyTonic, a.scale));
@@ -52,6 +60,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       else if (inNext && !inScale) kind = 'next';
 
       const inPosition = !pos || (inScale ? posCells.has(s + ':' + f) : f >= pos.minFret && f <= pos.maxFret);
+      if (a.view === 'position' && !inPosition) continue;
+      if (a.view === 'chordTones' && a.current && kind === 'scale' && !(inNext && inScale)) continue;
 
       out.push({
         string: s,
@@ -61,7 +71,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
         outOfScale: !inScale,
         inPosition,
         nextRing: inNext && inScale,
-        label: a.labelMode === 'name' ? spellPc(pc, a.keyTonic, a.keyMode) : degreeLabel(pc, a.keyTonic),
+        label: labelFor(pc, a),
       });
     }
   }

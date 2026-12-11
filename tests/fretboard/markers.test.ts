@@ -10,7 +10,7 @@ const chord = (s: string): ChordInfo => {
 };
 const base = {
   keyTonic: 9, keyMode: 'minor' as const, scale: 'minorPentatonic' as const, position: 1 as const,
-  labelMode: 'name' as const, current: null, next: null, showNext: false,
+  labelMode: 'name' as const, current: null, next: null, showNext: false, view: 'all' as const,
 };
 const at = (ms: Marker[], s: number, f: number) => ms.find((m) => m.string === s && m.fret === f);
 
@@ -56,6 +56,31 @@ describe('computeMarkers', () => {
     const ms = computeMarkers({ ...base, labelMode: 'degree' });
     expect(at(ms, 5, 8)?.label).toBe('♭3');
     expect(at(ms, 5, 5)?.label).toBe('1');
+  });
+  it('position view hides everything outside the current position', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), view: 'position' });
+    expect(ms.length).toBeGreaterThan(0);
+    expect(ms.every((m) => m.inPosition)).toBe(true);
+  });
+  it('chord-tone view keeps only current and next chord tones while a chord plays', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('F'), showNext: true, view: 'chordTones' });
+    expect(ms.every((m) => m.kind !== 'scale' || m.nextRing)).toBe(true);
+    expect(at(ms, 5, 5)?.kind).toBe('root');
+    expect(at(ms, 4, 5)).toBeUndefined(); // D: plain scale tone, hidden
+    expect(at(ms, 5, 3)).toBeUndefined(); // G: plain scale tone, hidden
+  });
+  it('chord-tone view falls back to the scale when nothing plays', () => {
+    expect(computeMarkers({ ...base, view: 'chordTones' })).toHaveLength(computeMarkers(base).length);
+  });
+  it('labels intervals from the current chord root in chord mode', () => {
+    const ms = computeMarkers({ ...base, current: chord('G'), labelMode: 'chord' });
+    expect(at(ms, 5, 3)?.label).toBe('1');
+    expect(at(ms, 5, 7)?.label).toBe('3');
+    expect(at(ms, 4, 5)?.label).toBe('5');
+    expect(at(ms, 5, 5)?.label).toBe('2');
+  });
+  it('chord mode falls back to key degrees with no chord', () => {
+    expect(at(computeMarkers({ ...base, labelMode: 'chord' }), 5, 8)?.label).toBe('♭3');
   });
   it('treats every note as in position when position is 0 (all)', () => {
     const ms = computeMarkers({ ...base, position: 0 });

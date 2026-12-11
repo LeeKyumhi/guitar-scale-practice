@@ -1,4 +1,4 @@
-import type { PositionChoice, LabelMode } from '../fretboard/markers';
+import type { PositionChoice, LabelMode, ViewMode } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
 import type { ScaleType } from '../music/scales';
 
@@ -23,4 +23,4 @@ export type LoopSel = { startBar: number; endBar: number };
 
 export type SongPrefs = { scale: ScaleType; position: PositionChoice; loop: LoopSel | null };
 
-export type AppPrefs = { lastSongId: string | null; labelMode: LabelMode };
+export type AppPrefs = { lastSongId: string | null; labelMode: LabelMode; view: ViewMode };

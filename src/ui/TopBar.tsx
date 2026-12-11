@@ -39,7 +39,7 @@ export function Segmented<T extends string>({
 }
 
 export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocked: boolean }) {
-  const { keyTonic, keyMode, scale, position, labelMode, setKey, setScale, setPosition, cyclePosition, setLabelMode } = useApp();
+  const { keyTonic, keyMode, scale, position, setKey, setScale, setPosition, cyclePosition } = useApp();
   return (
     <header className="topbar">
       <span className="logo">🎸 Fretline</span>
@@ -107,16 +107,34 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
         </select>
         <button type="button" aria-label="다음 포지션 (→)" onClick={(e) => { cyclePosition(1); blurAfter(e); }}>›</button>
       </span>
-      <span className="spacer" />
+    </header>
+  );
+}
+
+export function ViewControls() {
+  const { labelMode, view, setLabelMode, setView } = useApp();
+  return (
+    <span className="view-controls">
       <Segmented
-        title="음이름/도수 (D)"
+        title="보기 (V) — 전체 / 포지션만 / 코드톤만"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'all', label: '전체' },
+          { value: 'position', label: '포지션만' },
+          { value: 'chordTones', label: '코드톤만' },
+        ]}
+      />
+      <Segmented
+        title="라벨 (D) — 음이름 / 키 기준 도수 / 지금 코드 기준 도수"
         value={labelMode}
         onChange={setLabelMode}
         options={[
           { value: 'name', label: '음이름' },
           { value: 'degree', label: '도수' },
+          { value: 'chord', label: '코드 도수' },
         ]}
       />
-    </header>
+    </span>
   );
 }

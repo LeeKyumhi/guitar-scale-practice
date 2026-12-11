@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LabelMode, PositionChoice } from '../fretboard/markers';
+import type { LabelMode, PositionChoice, ViewMode } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
 import { parseProgression, type Bar } from '../music/progression';
 import { defaultScaleFor, type ScaleType } from '../music/scales';
@@ -16,6 +16,9 @@ export type AppState = {
   scale: ScaleType;
   position: PositionChoice;
   labelMode: LabelMode;
+  view: ViewMode;
+  setView: (v: ViewMode) => void;
+  cycleView: () => void;
   setKey: (tonic: Pc, mode: KeyMode) => void;
   setScale: (scale: ScaleType) => void;
   setPosition: (p: PositionChoice) => void;
@@ -59,6 +62,8 @@ export type AppState = {
 };
 
 const ORDER: PositionChoice[] = [0, 1, 2, 3, 4, 5];
+const LABELS: LabelMode[] = ['name', 'degree', 'chord'];
+const VIEWS: ViewMode[] = ['all', 'position', 'chordTones'];
 
 export const useApp = create<AppState>((set, get) => ({
   keyTonic: 9,
@@ -66,6 +71,9 @@ export const useApp = create<AppState>((set, get) => ({
   scale: 'minorPentatonic',
   position: 1,
   labelMode: 'name',
+  view: 'all',
+  setView: (view) => set({ view }),
+  cycleView: () => set((s) => ({ view: VIEWS[(VIEWS.indexOf(s.view) + 1) % VIEWS.length] })),
   setKey: (keyTonic, keyMode) =>
     set((s) => ({ keyTonic, keyMode, scale: s.keyMode === keyMode ? s.scale : defaultScaleFor(keyMode) })),
   setScale: (scale) => set({ scale }),
@@ -73,7 +81,7 @@ export const useApp = create<AppState>((set, get) => ({
   cyclePosition: (delta) =>
     set((s) => ({ position: ORDER[(ORDER.indexOf(s.position) + delta + ORDER.length) % ORDER.length] })),
   setLabelMode: (labelMode) => set({ labelMode }),
-  toggleLabel: () => set((s) => ({ labelMode: s.labelMode === 'name' ? 'degree' : 'name' })),
+  toggleLabel: () => set((s) => ({ labelMode: LABELS[(LABELS.indexOf(s.labelMode) + 1) % LABELS.length] })),
 
   screen: 'practice',
   libraryOpen: false,
@@ -104,11 +112,11 @@ export const useApp = create<AppState>((set, get) => ({
       screen: 'practice',
       libraryOpen: false,
     });
-    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode });
+    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view });
   },
   closeSong: () => {
     set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null });
-    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode });
+    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view });
   },
   startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
   leaveEditor: () => set({ editing: null, screen: 'practice' }),
@@ -147,7 +155,7 @@ useApp.subscribe((s, prev) => {
   if (s.song && (s.scale !== prev.scale || s.position !== prev.position || s.loop !== prev.loop) && s.song === prev.song) {
     void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop });
   }
-  if (s.labelMode !== prev.labelMode) {
-    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode });
+  if (s.labelMode !== prev.labelMode || s.view !== prev.view) {
+    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view });
   }
 });
