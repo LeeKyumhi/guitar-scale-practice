@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playClick } from '../audio/click';
 import { useFrame } from '../hooks/useFrame';
+import { isTyping } from '../hooks/useShortcuts';
 import { pcName, type KeyMode } from '../music/notes';
 import { parseProgression } from '../music/progression';
 import { defaultScaleFor } from '../music/scales';
@@ -46,6 +47,7 @@ export function SongEditor() {
   const [taps, setTaps] = useState<number[]>([]);
   const [clickOn, setClickOn] = useState(false);
   const [now, setNow] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
   const clock = useRef(new MediaClock());
@@ -90,6 +92,8 @@ export function SongEditor() {
     clock.current.sample(player.getCurrentTime(), player.getRate(), player.isPlaying(), nowMs);
     const t = clock.current.now(nowMs);
     setNow(t);
+    const d = player.getDuration();
+    if (d !== duration) setDuration(d);
     const bi = beatIndexAt(t, sync);
     const prev = lastBeat.current;
     lastBeat.current = bi;
@@ -115,6 +119,19 @@ export function SongEditor() {
         setT0(round(Math.max(0, fit.t0), 3));
         setSynced(true);
       }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tapping, player]);
+
+  // Outside tap mode, Space plays/pauses (unless typing in a field).
+  useEffect(() => {
+    if (tapping || !player) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || isTyping(e.target)) return;
+      e.preventDefault();
+      if (player.isPlaying()) player.pause();
+      else player.play();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -279,6 +296,22 @@ export function SongEditor() {
               <button type="button" className={'btn' + (tapping ? ' tapping' : '')} disabled={!player} onClick={startTapping}>
                 {tapping ? `탭 중… ${taps.length}번 (Space)` : '탭 시작'}
               </button>
+            </div>
+            <div className="sync-row">
+              <button type="button" className="btn small" disabled={!player} onClick={() => player?.seek(Math.max(0, now - 5))}>−5초</button>
+              <input
+                className="seek"
+                type="range"
+                min={0}
+                max={duration || 1}
+                step={0.05}
+                value={Math.min(now, duration || 1)}
+                disabled={!player}
+                style={{ ['--p' as string]: `${duration ? (now / duration) * 100 : 0}%` }}
+                onChange={(e) => player?.seek(Number(e.target.value))}
+                aria-label="탐색"
+              />
+              <button type="button" className="btn small" disabled={!player} onClick={() => player?.seek(now + 5)}>+5초</button>
             </div>
             <p className="hint">
               탭 시작을 누르고, 코드 진행이 시작되는 <b>첫 마디의 첫 박</b>부터 한 박에 한 번씩 <kbd>Space</kbd>를 눌러 주세요. 8번 이상이면 더 정확해요.
