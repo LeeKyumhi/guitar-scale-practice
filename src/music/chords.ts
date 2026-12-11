@@ -1,0 +1,29 @@
+import { Chord, Note } from '@tonaljs/tonal';
+import type { Pc } from './notes';
+
+export type ChordInfo =
+  | { symbol: string; rootPc: Pc; pcs: Pc[] }
+  | { symbol: 'N.C.'; rootPc: null; pcs: Pc[] };
+
+export function isNoChord(c: ChordInfo): c is Extract<ChordInfo, { rootPc: null }> {
+  return c.rootPc === null;
+}
+
+export function parseChord(symbol: string): ChordInfo | { error: string } {
+  const s = symbol.trim();
+  if (/^n\.?c\.?$/i.test(s)) return { symbol: 'N.C.', rootPc: null, pcs: [] };
+  const main = s.split('/')[0];
+  const normalized = main.replace(/♯/g, '#').replace(/♭/g, 'b');
+  const chord = Chord.get(normalized);
+  if (!main || chord.empty || !chord.tonic) return { error: `알 수 없는 코드: ${s}` };
+  const pcs = [...new Set(chord.notes.map((n) => Note.chroma(n)!))];
+  return { symbol: s, rootPc: Note.chroma(chord.tonic)!, pcs };
+}
+
+export function sameChord(a: ChordInfo | null, b: ChordInfo | null): boolean {
+  if (!a || !b) return a === b;
+  if (a.rootPc !== b.rootPc) return false;
+  const x = [...a.pcs].sort((p, q) => p - q).join(',');
+  const y = [...b.pcs].sort((p, q) => p - q).join(',');
+  return x === y;
+}
