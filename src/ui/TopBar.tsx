@@ -107,6 +107,10 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
         </select>
         <button type="button" aria-label="다음 포지션 (→)" onClick={(e) => { cyclePosition(1); blurAfter(e); }}>›</button>
       </span>
+      <span className="spacer" />
+      <button type="button" className="chip" title="단축키 (?)" onClick={(e) => { useApp.getState().setHelpOpen(true); e.currentTarget.blur(); }}>
+        ⌨︎ 단축키
+      </button>
     </header>
   );
 }

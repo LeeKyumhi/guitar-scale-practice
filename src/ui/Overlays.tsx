@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { useApp } from '../state/store';
+
+const SHORTCUTS: [string, string][] = [
+  ['Space', '재생 / 일시정지'],
+  ['← / →', '이전 / 다음 포지션'],
+  ['1 ~ 5 · 0', '포지션 바로 선택 · 전체'],
+  ['V', '보기: 전체 → 포지션만 → 코드톤만'],
+  ['D', '라벨: 음이름 → 키 기준 도수 → 코드 기준 도수'],
+  ['L', '구간 반복 (범위가 없으면 지금 진행 한 바퀴)'],
+  ['Shift + 마디 클릭', '구간 반복 시작 / 끝 지정'],
+  ['[ / ]', '재생 속도 낮추기 / 올리기'],
+  ['R', '구간 시작 (또는 처음)으로'],
+  ['K', '메트로놈 클릭 켜기 / 끄기'],
+  [', / .', '싱크 −10ms / +10ms (Shift: 50ms)'],
+  ['?', '이 도움말'],
+];
+
+export function HelpOverlay() {
+  const { helpOpen, setHelpOpen } = useApp();
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onKey = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === '?') && setHelpOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [helpOpen, setHelpOpen]);
+  if (!helpOpen) return null;
+  return (
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && setHelpOpen(false)}>
+      <section className="sheet help" role="dialog" aria-label="단축키">
+        <header>
+          <h2>단축키</h2>
+          <button type="button" className="btn ghost" aria-label="닫기" onClick={() => setHelpOpen(false)}>✕</button>
+        </header>
+        <dl>
+          {SHORTCUTS.map(([k, v]) => (
+            <div key={k}>
+              <dt><kbd>{k}</kbd></dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+  );
+}
+
+export function Toast() {
+  const toast = useApp((s) => s.toast);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!toast) return;
+    setVisible(true);
+    const id = setTimeout(() => setVisible(false), 1400);
+    return () => clearTimeout(id);
+  }, [toast]);
+  return (
+    <div className={'toast' + (visible ? ' show' : '')} role="status" aria-live="polite">
+      {toast?.msg}
+    </div>
+  );
+}

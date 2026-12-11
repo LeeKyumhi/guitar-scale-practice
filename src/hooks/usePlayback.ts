@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { useApp } from '../state/store';
 import { loopEntrySeek, loopRange, shouldWrap } from '../timing/loop';
 import { MediaClock } from '../timing/mediaClock';
-import { timelineAt, type Sync, type TimelineState } from '../timing/timeline';
+import { beatIndexAt, timelineAt, type Sync, type TimelineState } from '../timing/timeline';
+import { clickForBeat } from '../timing/nudge';
+import { playClick } from '../audio/click';
 import { useFrame } from './useFrame';
 
 function sameState(a: TimelineState | null, b: TimelineState): boolean {
@@ -27,6 +29,7 @@ export function usePlayback() {
   const bars = useApp((s) => s.bars);
   const clock = useRef(new MediaClock());
   const lastTimeSet = useRef(0);
+  const lastBeat = useRef<number | null>(null);
 
   useEffect(() => {
     if (!player) return;
@@ -65,6 +68,11 @@ export function usePlayback() {
         t = range.start;
       }
     }
+
+    const beat = beatIndexAt(t, sync);
+    const click = clickForBeat(lastBeat.current, beat, sync.beatsPerBar);
+    lastBeat.current = beat;
+    if (click && s.clickOn && player.isPlaying()) playClick(click.accent);
 
     if (bars) {
       const next = timelineAt(t, bars, sync);

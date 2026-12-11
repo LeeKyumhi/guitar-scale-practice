@@ -7,6 +7,7 @@ import type { MediaPlayer, Rate } from '../player/types';
 import type { LoopSel, Song, SongPrefs } from '../song/types';
 import * as db from '../storage/db';
 import type { TimelineState } from '../timing/timeline';
+import { nudgeT0 } from '../timing/nudge';
 
 export type Screen = 'practice' | 'editor';
 
@@ -59,6 +60,14 @@ export type AppState = {
   setLoop: (l: LoopSel | null) => void;
   setLoopOn: (on: boolean) => void;
   setPendingLoopStart: (b: number | null) => void;
+
+  clickOn: boolean;
+  toggleClick: () => void;
+  helpOpen: boolean;
+  setHelpOpen: (open: boolean) => void;
+  toast: { msg: string; id: number } | null;
+  showToast: (msg: string) => void;
+  nudgeSync: (deltaMs: number) => void;
 };
 
 const ORDER: PositionChoice[] = [0, 1, 2, 3, 4, 5];
@@ -148,11 +157,31 @@ export const useApp = create<AppState>((set, get) => ({
   setLoop: (loop) => set({ loop }),
   setLoopOn: (loopOn) => set({ loopOn }),
   setPendingLoopStart: (pendingLoopStart) => set({ pendingLoopStart }),
+
+  clickOn: false,
+  toggleClick: () => {
+    const on = !get().clickOn;
+    set({ clickOn: on });
+    get().showToast(on ? '메트로놈 클릭 켬' : '메트로놈 클릭 끔');
+  },
+  helpOpen: false,
+  setHelpOpen: (helpOpen) => set({ helpOpen }),
+  toast: null,
+  showToast: (msg) => set({ toast: { msg, id: Date.now() } }),
+  nudgeSync: (deltaMs) => {
+    const song = get().song;
+    if (!song) return;
+    const updated = { ...song, t0: nudgeT0(song.t0, deltaMs), updatedAt: Date.now() };
+    set({ song: updated });
+    void db.saveSong(updated);
+    const ms = Math.round(updated.t0 * 1000);
+    get().showToast(`싱크 ${deltaMs > 0 ? '+' : ''}${deltaMs}ms · 첫 박 ${(ms / 1000).toFixed(3)}초`);
+  },
 }));
 
 /** Persist per-song view prefs and app prefs whenever they change. */
 useApp.subscribe((s, prev) => {
-  if (s.song && (s.scale !== prev.scale || s.position !== prev.position || s.loop !== prev.loop) && s.song === prev.song) {
+  if (s.song && (s.scale !== prev.scale || s.position !== prev.position || s.loop !== prev.loop) && s.song.id === prev.song?.id) {
     void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop });
   }
   if (s.labelMode !== prev.labelMode || s.view !== prev.view) {

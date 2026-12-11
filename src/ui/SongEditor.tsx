@@ -12,6 +12,7 @@ import { useApp } from '../state/store';
 import * as db from '../storage/db';
 import { MediaClock } from '../timing/mediaClock';
 import { fitTaps, isTapKey } from '../timing/tapTempo';
+import { clickForBeat } from '../timing/nudge';
 import { beatIndexAt, timelineAt, type Sync } from '../timing/timeline';
 import { errorMessage, MediaSlot, type SlotSource } from './MediaSlot';
 
@@ -92,7 +93,8 @@ export function SongEditor() {
     const bi = beatIndexAt(t, sync);
     const prev = lastBeat.current;
     lastBeat.current = bi;
-    if (clickOn && player.isPlaying() && prev !== null && bi === prev + 1 && bi >= 0) playClick(bi % bpb === 0);
+    const click = clickForBeat(prev, bi, bpb);
+    if (clickOn && player.isPlaying() && click) playClick(click.accent);
     if (tapping && taps.length > 0 && performance.now() - lastTapAt.current > TAP_IDLE_MS) setTapping(false);
   }, !!player);
 

@@ -13,6 +13,7 @@ import { Legend } from './ui/Legend';
 import { Library } from './ui/Library';
 import { errorMessage, MediaSlot, type SlotSource } from './ui/MediaSlot';
 import { NowNext } from './ui/NowNext';
+import { HelpOverlay, Toast } from './ui/Overlays';
 import { SongEditor } from './ui/SongEditor';
 import { TopBar, ViewControls } from './ui/TopBar';
 import { toggleLoop, togglePlay, Transport } from './ui/Transport';
@@ -42,6 +43,8 @@ function SongChip() {
 
 function usePracticeSource(): SlotSource | null {
   const song = useApp((s) => s.song);
+  // Depend on the media identity only: editing sync (t0/bpm) must not reload the player.
+  const sourceKey = song ? song.id + '|' + JSON.stringify(song.source) : '';
   const [src, setSrc] = useState<SlotSource | null>(null);
   useEffect(() => {
     let alive = true;
@@ -58,7 +61,8 @@ function usePracticeSource(): SlotSource | null {
     return () => {
       alive = false;
     };
-  }, [song]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceKey]);
   return src;
 }
 
@@ -125,8 +129,14 @@ export default function App() {
         s.player.seek(s.loop && s.loopOn ? barStartTime(s.loop.startBar, sync) : 0);
       },
       Escape: () => useApp.getState().setPendingLoopStart(null),
+      k: () => useApp.getState().toggleClick(),
+      ',': (e) => useApp.getState().nudgeSync(e.shiftKey ? -50 : -10),
+      '.': (e) => useApp.getState().nudgeSync(e.shiftKey ? 50 : 10),
+      '<': () => useApp.getState().nudgeSync(-50),
+      '>': () => useApp.getState().nudgeSync(50),
+      '?': () => useApp.getState().setHelpOpen(true),
     },
-    !libraryOpen && screen === 'practice',
+    !libraryOpen && !useApp.getState().helpOpen && screen === 'practice',
   );
 
   if (screen === 'editor') {
@@ -159,6 +169,8 @@ export default function App() {
       </main>
       <Transport />
       <Library />
+      <HelpOverlay />
+      <Toast />
     </div>
   );
 }
