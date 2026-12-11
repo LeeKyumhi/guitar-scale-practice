@@ -63,6 +63,10 @@ export type AppState = {
 
   clickOn: boolean;
   toggleClick: () => void;
+  zoom: boolean;
+  toggleZoom: () => void;
+  focus: boolean;
+  setFocus: (on: boolean) => void;
   helpOpen: boolean;
   setHelpOpen: (open: boolean) => void;
   toast: { msg: string; id: number } | null;
@@ -164,6 +168,10 @@ export const useApp = create<AppState>((set, get) => ({
     set({ clickOn: on });
     get().showToast(on ? '메트로놈 클릭 켬' : '메트로놈 클릭 끔');
   },
+  zoom: false,
+  toggleZoom: () => set((s) => ({ zoom: !s.zoom })),
+  focus: false,
+  setFocus: (focus) => set({ focus }),
   helpOpen: false,
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   toast: null,

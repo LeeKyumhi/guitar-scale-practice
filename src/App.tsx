@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Fretboard } from './fretboard/Fretboard';
 import { computeMarkers } from './fretboard/markers';
+import { zoomRange } from './fretboard/zoom';
 import { usePlayback } from './hooks/usePlayback';
 import { useShortcuts } from './hooks/useShortcuts';
 import { getPosition } from './music/positions';
@@ -67,7 +68,7 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
   const source = usePracticeSource();
   usePlayback();
@@ -99,6 +100,7 @@ export default function App() {
     [keyTonic, keyMode, scale, position, labelMode, current, next, showNext, view],
   );
   const pos = useMemo(() => (position === 0 ? null : getPosition(keyTonic, scale, position)), [keyTonic, scale, position]);
+  const range = useMemo(() => (zoom ? zoomRange(pos) : undefined), [zoom, pos]);
 
   useShortcuts(
     {
@@ -128,7 +130,12 @@ export default function App() {
         const sync = { bpm: s.song.bpm, t0: s.song.t0, beatsPerBar: s.song.beatsPerBar };
         s.player.seek(s.loop && s.loopOn ? barStartTime(s.loop.startBar, sync) : 0);
       },
-      Escape: () => useApp.getState().setPendingLoopStart(null),
+      Escape: () => {
+        useApp.getState().setPendingLoopStart(null);
+        useApp.getState().setFocus(false);
+      },
+      z: () => useApp.getState().toggleZoom(),
+      f: () => useApp.getState().setFocus(!useApp.getState().focus),
       k: () => useApp.getState().toggleClick(),
       ',': (e) => useApp.getState().nudgeSync(e.shiftKey ? -50 : -10),
       '.': (e) => useApp.getState().nudgeSync(e.shiftKey ? 50 : 10),
@@ -148,20 +155,21 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <TopBar keyLocked={!!song} songChip={<SongChip />} />
+    <div className={'app' + (focus ? ' focus' : '')}>
+      {!focus && <TopBar keyLocked={!!song} songChip={<SongChip />} />}
+      {focus && <div className="focus-hint">집중 모드 · F 또는 Esc로 나가기</div>}
       <main className="practice">
         <div className="now-row">
           <NowNext />
           {song && (
-            <div className="mini-media">
+            <div className="mini-media" hidden={focus}>
               <MediaSlot source={source} onPlayer={setPlayer} onError={setPlayerError} />
             </div>
           )}
         </div>
         {playerError && <p className="err banner">{errorMessage(playerError)}</p>}
-        <Fretboard markers={markers} position={pos} />
-        <div className="board-foot">
+        <Fretboard markers={markers} position={pos} range={range} />
+        <div className="board-foot" hidden={focus}>
           <Legend playing={!!song} />
           <ViewControls />
         </div>

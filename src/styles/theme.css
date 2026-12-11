@@ -47,6 +47,11 @@ button.chip:hover { border-color: #3b4a66; color: #fff; }
 .fb-note, .fb-note circle, .fb-note text { transition: opacity 120ms linear, fill 120ms linear, stroke 120ms linear; }
 .fb-box { transition: x 160ms ease, width 160ms ease; }
 
+.chip.on { border-color: #5b74b0; color: #c9d6ff; background: #1b2336; }
+.focus-hint { position: fixed; top: .6rem; right: 1rem; font-size: .72rem; color: var(--dim); z-index: 5; }
+.app.focus .practice { padding-top: 1.2rem; }
+.app.focus .nownext .cur { font-size: 4.4rem; }
+[hidden] { display: none !important; }
 .board-foot { display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
 .view-controls { display: inline-flex; gap: .5rem; font-size: .78rem; flex-shrink: 0; }
 .legend { display: flex; gap: 1.1rem; font-size: .75rem; color: var(--muted); flex-wrap: wrap; }

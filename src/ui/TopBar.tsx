@@ -116,9 +116,15 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
 }
 
 export function ViewControls() {
-  const { labelMode, view, setLabelMode, setView } = useApp();
+  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus } = useApp();
   return (
     <span className="view-controls">
+      <button type="button" className={'chip' + (zoom ? ' on' : '')} title="포지션 확대 (Z)" onClick={(e) => { toggleZoom(); e.currentTarget.blur(); }}>
+        {zoom ? '⊖ 전체 지판' : '⊕ 포지션 확대'}
+      </button>
+      <button type="button" className="chip" title="집중 모드 (F)" onClick={(e) => { setFocus(true); e.currentTarget.blur(); }}>
+        ⛶ 집중
+      </button>
       <Segmented
         title="보기 (V) — 전체 / 포지션만 / 코드톤만"
         value={view}
