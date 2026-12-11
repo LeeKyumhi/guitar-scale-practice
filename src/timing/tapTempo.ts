@@ -1,3 +1,8 @@
+/** A tap is a fresh Space press; auto-repeat from a held key is not a tap. */
+export function isTapKey(e: { key: string; repeat: boolean }): boolean {
+  return e.key === ' ' && !e.repeat;
+}
+
 /** Least-squares fit of tap times (one per beat) → tempo and the time of the first beat. */
 export function fitTaps(mediaTimes: number[]): { bpm: number; t0: number } | null {
   const n = mediaTimes.length;

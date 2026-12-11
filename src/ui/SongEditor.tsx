@@ -11,7 +11,7 @@ import type { Song, SongSource } from '../song/types';
 import { useApp } from '../state/store';
 import * as db from '../storage/db';
 import { MediaClock } from '../timing/mediaClock';
-import { fitTaps } from '../timing/tapTempo';
+import { fitTaps, isTapKey } from '../timing/tapTempo';
 import { beatIndexAt, timelineAt, type Sync } from '../timing/timeline';
 import { errorMessage, MediaSlot, type SlotSource } from './MediaSlot';
 
@@ -100,8 +100,8 @@ export function SongEditor() {
   useEffect(() => {
     if (!tapping) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== ' ' || !player) return;
-      e.preventDefault();
+      if (e.key === ' ') e.preventDefault();
+      if (!isTapKey(e) || !player) return;
       const t = clock.current.now(performance.now());
       lastTapAt.current = performance.now();
       const next = [...tapsRef.current, t];

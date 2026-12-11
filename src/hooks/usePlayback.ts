@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useApp } from '../state/store';
-import { loopRange, shouldWrap } from '../timing/loop';
+import { loopEntrySeek, loopRange, shouldWrap } from '../timing/loop';
 import { MediaClock } from '../timing/mediaClock';
 import { timelineAt, type Sync, type TimelineState } from '../timing/timeline';
 import { useFrame } from './useFrame';
@@ -35,6 +35,19 @@ export function usePlayback() {
     const off = player.on('state', () => useApp.getState().setPlaying(player.isPlaying()));
     return off;
   }, [player]);
+
+  // Switching a loop on (or changing its range) while outside it jumps to its start.
+  const loop = useApp((s) => s.loop);
+  const loopOn = useApp((s) => s.loopOn);
+  useEffect(() => {
+    if (!player || !song || !loopOn || !loop) return;
+    const range = loopRange(loop, { bpm: song.bpm, t0: song.t0, beatsPerBar: song.beatsPerBar });
+    const to = loopEntrySeek(player.getCurrentTime(), range);
+    if (to !== null) {
+      player.seek(to);
+      clock.current.reset(to, performance.now());
+    }
+  }, [player, song, loop, loopOn]);
 
   useFrame((nowMs) => {
     if (!player || !song) return;

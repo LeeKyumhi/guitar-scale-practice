@@ -1,6 +1,6 @@
 import { RATES, type Rate } from '../player/types';
 import { useApp } from '../state/store';
-import { cycleLoopAt } from '../timing/loop';
+import { cycleLoopAt, fitLoopToDuration } from '../timing/loop';
 import { Segmented } from './TopBar';
 
 export const fmt = (t: number) => {
@@ -14,7 +14,8 @@ export function toggleLoop() {
   if (s.loopOn) return s.setLoopOn(false);
   if (!s.loop) {
     const bar = s.playback?.phase === 'playing' ? s.playback.barAbs : 0;
-    s.setLoop(cycleLoopAt(bar, s.bars.length));
+    const sync = { bpm: s.song.bpm, t0: s.song.t0, beatsPerBar: s.song.beatsPerBar };
+    s.setLoop(fitLoopToDuration(cycleLoopAt(bar, s.bars.length), sync, s.duration, s.bars.length));
   }
   s.setLoopOn(true);
 }

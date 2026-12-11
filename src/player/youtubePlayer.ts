@@ -63,7 +63,8 @@ export async function createYouTubePlayer(container: HTMLElement, videoId: strin
       videoId,
       width: '100%',
       height: '100%',
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: window.location.origin },
+      // disablekb: the app owns the keyboard (Space, arrows, numbers are practice shortcuts).
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, disablekb: 1, origin: window.location.origin },
       events: {
         onReady: () => {
           ready = true;
@@ -71,7 +72,8 @@ export async function createYouTubePlayer(container: HTMLElement, videoId: strin
           events.emit('ready');
         },
         onStateChange: (e: { data: number }) => {
-          playing = e.data === 1 || e.data === 3;
+          // Only PLAYING (1) counts; BUFFERING (3) must freeze the clock.
+          playing = e.data === 1;
           events.emit('state');
         },
         onPlaybackRateChange: () => events.emit('state'),
