@@ -1,0 +1,65 @@
+import { useEffect, useRef } from 'react';
+import { useApp } from '../state/store';
+import { loopRange, shouldWrap } from '../timing/loop';
+import { MediaClock } from '../timing/mediaClock';
+import { timelineAt, type Sync, type TimelineState } from '../timing/timeline';
+import { useFrame } from './useFrame';
+
+function sameState(a: TimelineState | null, b: TimelineState): boolean {
+  if (!a || a.phase !== b.phase) return false;
+  if (a.phase === 'intro' && b.phase === 'intro') return a.beatsUntilStart === b.beatsUntilStart;
+  if (a.phase === 'playing' && b.phase === 'playing') {
+    return (
+      a.barAbs === b.barAbs &&
+      a.current === b.current &&
+      a.next === b.next &&
+      a.showNext === b.showNext &&
+      Math.floor(a.beatInBar * 4) === Math.floor(b.beatInBar * 4)
+    );
+  }
+  return false;
+}
+
+/** Drives all synced state from the player's media time, once per animation frame. */
+export function usePlayback() {
+  const player = useApp((s) => s.player);
+  const song = useApp((s) => s.song);
+  const bars = useApp((s) => s.bars);
+  const clock = useRef(new MediaClock());
+  const lastTimeSet = useRef(0);
+
+  useEffect(() => {
+    if (!player) return;
+    const st = useApp.getState();
+    player.setRate(st.rate);
+    const off = player.on('state', () => useApp.getState().setPlaying(player.isPlaying()));
+    return off;
+  }, [player]);
+
+  useFrame((nowMs) => {
+    if (!player || !song) return;
+    const s = useApp.getState();
+    clock.current.sample(player.getCurrentTime(), player.getRate(), player.isPlaying(), nowMs);
+    let t = clock.current.now(nowMs);
+    const sync: Sync = { bpm: song.bpm, t0: song.t0, beatsPerBar: song.beatsPerBar };
+
+    if (s.loopOn && s.loop && player.isPlaying()) {
+      const range = loopRange(s.loop, sync);
+      // Wrap only when playback crosses the end naturally; a manual seek past it is respected.
+      if (shouldWrap(t, range) && t < range.end + 0.5) {
+        player.seek(range.start);
+        clock.current.reset(range.start, nowMs);
+        t = range.start;
+      }
+    }
+
+    if (bars) {
+      const next = timelineAt(t, bars, sync);
+      if (!sameState(s.playback, next)) s.setPlayback(next);
+    }
+    if (nowMs - lastTimeSet.current > 100) {
+      lastTimeSet.current = nowMs;
+      s.setTime(t, player.getDuration());
+    }
+  }, !!player && !!song);
+}

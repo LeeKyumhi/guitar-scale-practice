@@ -1,0 +1,42 @@
+import { useApp } from '../state/store';
+
+export function NowNext() {
+  const { song, playback, bars } = useApp();
+  if (!song) {
+    return (
+      <div className="nownext empty">
+        <span className="muted">위의 <b>♪ 백킹 트랙 고르기</b>에서 곡을 열면, 재생에 맞춰 지금 코드의 음이 지판에 켜져요.</span>
+      </div>
+    );
+  }
+  if (!bars) return <div className="nownext empty"><span className="err">코드 진행에 오류가 있어요. 곡 편집에서 고쳐 주세요.</span></div>;
+  const bpb = song.beatsPerBar;
+  if (!playback || playback.phase === 'intro') {
+    const left = playback?.phase === 'intro' ? playback.beatsUntilStart : null;
+    return (
+      <div className="nownext">
+        <span className="lbl">지금</span>
+        <span className="cur intro">{left === null ? '대기' : '인트로'}</span>
+        {left !== null && <span className="count">첫 마디까지 {left}박</span>}
+        <span className="lbl">다음</span>
+        <span className="nx">{(playback?.next ?? bars[0].slots[0].chord).symbol}</span>
+      </div>
+    );
+  }
+  const beat = Math.floor(playback.beatInBar);
+  return (
+    <div className="nownext">
+      <span className="lbl">지금</span>
+      <span className={'cur' + (playback.current.rootPc === null ? ' nc' : '')} key={playback.barAbs + playback.current.symbol}>
+        {playback.current.symbol}
+      </span>
+      <span className="beats big">
+        {Array.from({ length: bpb }, (_, i) => (
+          <i key={i} className={i <= beat ? 'on' : ''} />
+        ))}
+      </span>
+      <span className="lbl">다음</span>
+      <span className={'nx' + (playback.showNext ? ' soon' : '')}>{playback.next?.symbol ?? '—'}</span>
+    </div>
+  );
+}

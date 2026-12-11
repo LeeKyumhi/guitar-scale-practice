@@ -45,6 +45,9 @@ export type AppState = {
   setPlayback: (p: TimelineState | null) => void;
   playing: boolean;
   setPlaying: (p: boolean) => void;
+  time: number;
+  duration: number;
+  setTime: (time: number, duration: number) => void;
   rate: Rate;
   setRate: (r: Rate) => void;
   loop: LoopSel | null;
@@ -123,6 +126,9 @@ export const useApp = create<AppState>((set, get) => ({
   setPlayback: (playback) => set({ playback }),
   playing: false,
   setPlaying: (playing) => set({ playing }),
+  time: 0,
+  duration: 0,
+  setTime: (time, duration) => set({ time, duration }),
   rate: 1,
   setRate: (rate) => {
     get().player?.setRate(rate);

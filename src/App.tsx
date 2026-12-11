@@ -1,38 +1,81 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Fretboard } from './fretboard/Fretboard';
 import { computeMarkers } from './fretboard/markers';
+import { usePlayback } from './hooks/usePlayback';
 import { useShortcuts } from './hooks/useShortcuts';
 import { getPosition } from './music/positions';
+import { RATES } from './player/types';
 import { useApp } from './state/store';
 import * as db from './storage/db';
+import { barStartTime } from './timing/timeline';
+import { BarStrip } from './ui/BarStrip';
 import { Legend } from './ui/Legend';
 import { Library } from './ui/Library';
+import { errorMessage, MediaSlot, type SlotSource } from './ui/MediaSlot';
+import { NowNext } from './ui/NowNext';
 import { SongEditor } from './ui/SongEditor';
 import { TopBar } from './ui/TopBar';
+import { toggleLoop, togglePlay, Transport } from './ui/Transport';
 import './styles/theme.css';
 
 function SongChip() {
-  const { song, setLibraryOpen } = useApp();
+  const { song, setLibraryOpen, startEditor } = useApp();
   return (
-    <button type="button" className="chip song-chip" onClick={(e) => { setLibraryOpen(true); e.currentTarget.blur(); }}>
-      {song ? (
-        <>
-          <span className="song-title">{song.title}</span> · <b>{Math.round(song.bpm)} BPM</b>
-        </>
-      ) : (
-        <>♪ 백킹 트랙 고르기</>
+    <>
+      <button type="button" className="chip song-chip" onClick={(e) => { setLibraryOpen(true); e.currentTarget.blur(); }}>
+        {song ? (
+          <>
+            <span className="song-title">{song.title}</span> · <b>{Math.round(song.bpm)} BPM</b>
+          </>
+        ) : (
+          <>♪ 백킹 트랙 고르기</>
+        )}
+      </button>
+      {song && (
+        <button type="button" className="chip" title="곡 편집" onClick={() => startEditor(song)}>
+          ✎
+        </button>
       )}
-    </button>
+    </>
   );
 }
 
+function usePracticeSource(): SlotSource | null {
+  const song = useApp((s) => s.song);
+  const [src, setSrc] = useState<SlotSource | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!song) setSrc(null);
+    else if (song.source.kind === 'youtube') setSrc({ kind: 'youtube', videoId: song.source.videoId });
+    else {
+      const { blobKey, fileName } = song.source;
+      setSrc(null);
+      void db.getBlob(blobKey).then((blob) => {
+        if (alive) setSrc(blob ? { kind: 'blob', blob, fileName } : null);
+        if (alive && !blob) useApp.getState().setPlayerError('load-failed');
+      });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [song]);
+  return src;
+}
+
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, song, libraryOpen, screen } = useApp();
-  const { cyclePosition, setPosition, toggleLabel, setLabelMode, openSong } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, song, libraryOpen, screen, playback, playerError } = useApp();
+  const { cyclePosition, setPosition, toggleLabel, setLabelMode, openSong, setPlayer, setPlayerError } = useApp();
+  const source = usePracticeSource();
+  usePlayback();
 
   useEffect(() => {
-    if (import.meta.env.DEV && new URLSearchParams(location.search).get('screen') === 'editor') {
+    const q = new URLSearchParams(location.search);
+    if (import.meta.env.DEV && q.get('screen') === 'editor') {
       useApp.getState().startEditor(null);
+      return;
+    }
+    if (import.meta.env.DEV && q.get('demo')) {
+      void import('./dev/demo').then((m) => m.seedDemo(q));
       return;
     }
     void db.getAppPrefs().then((p) => {
@@ -41,9 +84,14 @@ export default function App() {
     });
   }, [setLabelMode, openSong]);
 
+  const playingNow = playback?.phase === 'playing';
+  const current = playingNow ? playback.current : null;
+  const next = playback?.next ?? null;
+  const showNext = playback ? (playback.phase === 'playing' ? playback.showNext : playback.beatsUntilStart <= 1) : false;
+
   const markers = useMemo(
-    () => computeMarkers({ keyTonic, keyMode, scale, position, labelMode, current: null, next: null, showNext: false }),
-    [keyTonic, keyMode, scale, position, labelMode],
+    () => computeMarkers({ keyTonic, keyMode, scale, position, labelMode, current, next, showNext }),
+    [keyTonic, keyMode, scale, position, labelMode, current, next, showNext],
   );
   const pos = useMemo(() => (position === 0 ? null : getPosition(keyTonic, scale, position)), [keyTonic, scale, position]);
 
@@ -58,6 +106,23 @@ export default function App() {
       '4': () => setPosition(4),
       '5': () => setPosition(5),
       d: () => toggleLabel(),
+      ' ': () => togglePlay(),
+      l: () => toggleLoop(),
+      '[': () => {
+        const s = useApp.getState();
+        s.setRate(RATES[Math.max(0, RATES.indexOf(s.rate) - 1)]);
+      },
+      ']': () => {
+        const s = useApp.getState();
+        s.setRate(RATES[Math.min(RATES.length - 1, RATES.indexOf(s.rate) + 1)]);
+      },
+      r: () => {
+        const s = useApp.getState();
+        if (!s.player || !s.song) return;
+        const sync = { bpm: s.song.bpm, t0: s.song.t0, beatsPerBar: s.song.beatsPerBar };
+        s.player.seek(s.loop && s.loopOn ? barStartTime(s.loop.startBar, sync) : 0);
+      },
+      Escape: () => useApp.getState().setPendingLoopStart(null),
     },
     !libraryOpen && screen === 'practice',
   );
@@ -74,9 +139,20 @@ export default function App() {
     <div className="app">
       <TopBar keyLocked={!!song} songChip={<SongChip />} />
       <main className="practice">
+        <div className="now-row">
+          <NowNext />
+          {song && (
+            <div className="mini-media">
+              <MediaSlot source={source} onPlayer={setPlayer} onError={setPlayerError} />
+            </div>
+          )}
+        </div>
+        {playerError && <p className="err banner">{errorMessage(playerError)}</p>}
         <Fretboard markers={markers} position={pos} />
-        <Legend playing={false} />
+        <Legend playing={!!song} />
+        <BarStrip />
       </main>
+      <Transport />
       <Library />
     </div>
   );
