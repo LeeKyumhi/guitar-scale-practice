@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { computeMarkers, type Marker } from '../../src/fretboard/markers';
+import { parseChord, type ChordInfo } from '../../src/music/chords';
+import { OPEN_MIDI, MAX_FRET } from '../../src/music/notes';
+
+const chord = (s: string): ChordInfo => {
+  const r = parseChord(s);
+  if ('error' in r) throw new Error(r.error);
+  return r;
+};
+const base = {
+  keyTonic: 9, keyMode: 'minor' as const, scale: 'minorPentatonic' as const, position: 1 as const,
+  labelMode: 'name' as const, current: null, next: null, showNext: false,
+};
+const at = (ms: Marker[], s: number, f: number) => ms.find((m) => m.string === s && m.fret === f);
+
+describe('computeMarkers', () => {
+  it('shows every scale note on the neck with the key root highlighted when no chord plays', () => {
+    const ms = computeMarkers(base);
+    const scale = new Set([9, 0, 2, 4, 7]);
+    let expected = 0;
+    for (let s = 0; s < 6; s++) for (let f = 0; f <= MAX_FRET; f++) if (scale.has((OPEN_MIDI[s] + f) % 12)) expected++;
+    expect(ms).toHaveLength(expected);
+    expect(at(ms, 5, 5)?.kind).toBe('root');
+    expect(at(ms, 5, 3)?.kind).toBe('scale');
+    expect(at(ms, 5, 3)?.inPosition).toBe(false);
+    expect(at(ms, 5, 5)?.inPosition).toBe(true);
+  });
+  it('colours the current chord: root, chord tones, then plain scale', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am') });
+    expect(at(ms, 5, 5)?.kind).toBe('root');
+    expect(at(ms, 5, 8)?.kind).toBe('chord');
+    expect(at(ms, 4, 5)?.kind).toBe('scale');
+  });
+  it('draws out-of-scale chord tones', () => {
+    const ms = computeMarkers({ ...base, current: chord('E') });
+    const gs = ms.filter((m) => m.pc === 8);
+    expect(gs.length).toBeGreaterThan(0);
+    expect(gs.every((m) => m.outOfScale && m.kind === 'chord')).toBe(true);
+    expect(at(ms, 3, 6)?.inPosition).toBe(true);
+    expect(at(ms, 5, 4)?.inPosition).toBe(false);
+  });
+  it('rings next-chord tones and adds out-of-scale ones as next markers', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('G'), showNext: true });
+    expect(at(ms, 5, 3)?.nextRing).toBe(true);
+    expect(at(ms, 4, 5)?.nextRing).toBe(true);
+    const b = ms.filter((m) => m.pc === 11);
+    expect(b.length).toBeGreaterThan(0);
+    expect(b.every((m) => m.kind === 'next' && m.outOfScale)).toBe(true);
+  });
+  it('hides next-chord markers until showNext', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('G'), showNext: false });
+    expect(ms.some((m) => m.nextRing || m.kind === 'next')).toBe(false);
+  });
+  it('labels by degree from the key root', () => {
+    const ms = computeMarkers({ ...base, labelMode: 'degree' });
+    expect(at(ms, 5, 8)?.label).toBe('♭3');
+    expect(at(ms, 5, 5)?.label).toBe('1');
+  });
+  it('treats every note as in position when position is 0 (all)', () => {
+    const ms = computeMarkers({ ...base, position: 0 });
+    expect(ms.every((m) => m.inPosition)).toBe(true);
+  });
+});
