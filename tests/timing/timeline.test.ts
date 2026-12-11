@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timelineAt, barStartTime, type Sync } from '../../src/timing/timeline';
+import { timelineAt, barStartTime, beatIndexAt, type Sync } from '../../src/timing/timeline';
 import { parseProgression, type Bar } from '../../src/music/progression';
 
 const sync: Sync = { bpm: 90, t0: 2.0, beatsPerBar: 4 };
@@ -15,6 +15,15 @@ describe('barStartTime', () => {
   it('computes bar start from t0 and tempo', () => {
     expect(barStartTime(0, sync)).toBeCloseTo(2.0);
     expect(barStartTime(1, sync)).toBeCloseTo(2 + BAR);
+  });
+});
+
+describe('beatIndexAt', () => {
+  it('counts beats from t0, negative in the intro', () => {
+    expect(beatIndexAt(2.0, sync)).toBe(0);
+    expect(beatIndexAt(2.0 + 60 / 90 - 0.001, sync)).toBe(0);
+    expect(beatIndexAt(2.0 + 60 / 90, sync)).toBe(1);
+    expect(beatIndexAt(1.9, sync)).toBe(-1);
   });
 });
 

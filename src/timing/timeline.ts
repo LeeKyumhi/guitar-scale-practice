@@ -24,6 +24,10 @@ export function barStartTime(barAbs: number, sync: Sync): number {
   return sync.t0 + barAbs * sync.beatsPerBar * beatLength(sync);
 }
 
+export function beatIndexAt(t: number, sync: Sync): number {
+  return Math.floor((t - sync.t0) / beatLength(sync) + EPS);
+}
+
 type FlatSlot = { chord: ChordInfo; start: number; beats: number };
 
 function flatten(bars: Bar[], bpb: number): FlatSlot[] {

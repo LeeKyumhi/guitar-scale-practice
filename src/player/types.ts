@@ -16,17 +16,25 @@ export interface MediaPlayer {
   destroy(): void;
 }
 
+/** Event hub. 'error' and 'ready' are sticky: late subscribers get the last payload immediately. */
 export class Emitter {
   private map = new Map<PlayerEvent, Set<(p?: unknown) => void>>();
+  private sticky = new Map<PlayerEvent, { p?: unknown }>();
   on(ev: PlayerEvent, cb: (p?: unknown) => void) {
     if (!this.map.has(ev)) this.map.set(ev, new Set());
     this.map.get(ev)!.add(cb);
-    return () => this.map.get(ev)?.delete(cb);
+    const last = this.sticky.get(ev);
+    if (last) cb(last.p);
+    return () => {
+      this.map.get(ev)?.delete(cb);
+    };
   }
   emit(ev: PlayerEvent, p?: unknown) {
+    if (ev === 'error' || ev === 'ready') this.sticky.set(ev, { p });
     this.map.get(ev)?.forEach((cb) => cb(p));
   }
   clear() {
     this.map.clear();
+    this.sticky.clear();
   }
 }

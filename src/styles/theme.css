@@ -53,6 +53,56 @@ button.chip:hover { border-color: #3b4a66; color: #fff; }
 .legend span.hollow::before { background: transparent; border: 2px solid var(--chord); width: 8px; height: 8px; }
 .song-chip { max-width: 360px; }
 .song-chip .song-title { overflow: hidden; text-overflow: ellipsis; max-width: 240px; display: inline-block; vertical-align: bottom; }
+/* editor */
+.editor { flex: 1; display: flex; flex-direction: column; }
+.editor-head { display: flex; align-items: center; gap: .6rem; padding: .8rem 1.5rem; border-bottom: 1px solid var(--line); }
+.editor-head h2 { margin: 0; font-size: 1.1rem; }
+.editor-grid { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(460px, 1.1fr); gap: 2rem; padding: 1.4rem 1.5rem 2rem; }
+.field { display: flex; flex-direction: column; gap: .45rem; margin-bottom: 1.3rem; }
+.field.row { flex-direction: row; gap: 2rem; }
+.field > .seg { align-self: flex-start; }
+.field.row > div { display: flex; flex-direction: column; gap: .45rem; align-items: flex-start; }
+.field .inline { display: flex; gap: .5rem; align-items: center; }
+.label { font-size: .72rem; color: var(--muted); letter-spacing: .04em; font-weight: 600; }
+.inline-label { min-width: 3rem; }
+.input { background: #0b0d12; border: 1px solid var(--chip-line); border-radius: 8px; padding: .55rem .7rem; outline: none; }
+.input:focus { border-color: #4a5a7a; }
+.input.bad { border-color: #a5442f; }
+.input.num { width: 6.5rem; text-align: center; }
+textarea.input { resize: vertical; line-height: 1.5; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.err { color: #ff8f73; font-size: .8rem; margin: 0; padding-left: 1rem; }
+p.err { padding-left: 0; }
+.hint { color: var(--muted); font-size: .78rem; margin: 0; line-height: 1.55; }
+.hint code, kbd { background: var(--chip); border: 1px solid var(--chip-line); border-radius: 4px; padding: 0 .3rem; font-size: .75rem; }
+.file-pick { display: flex; align-items: center; gap: .6rem; border: 1px dashed var(--chip-line); border-radius: 8px; padding: .7rem; color: var(--muted); cursor: pointer; }
+.file-pick input { display: none; }
+.file-pick:hover { border-color: #4a5a7a; color: #fff; }
+.sync { display: flex; flex-direction: column; gap: .8rem; }
+.sync-panel { background: var(--panel); border: 1px solid #232835; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: .65rem; }
+.sync-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.sync-row .time { min-width: 6.5rem; text-align: center; color: #d5d9e1; }
+.btn.small { padding: .25rem .55rem; font-size: .8rem; }
+.btn.tapping { border-color: var(--chord); color: var(--chord); animation: pulse 1s infinite; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 207, 92, .15); } }
+.check { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: #c3c8d2; margin-right: auto; }
+.preview { display: flex; align-items: center; gap: .8rem; min-height: 3.2rem; border-top: 1px solid #232835; padding-top: .7rem; }
+.preview .now { font-size: 2rem; color: var(--chord); letter-spacing: -.02em; }
+.preview .nx { color: var(--next); font-weight: 700; }
+.muted { color: var(--muted); font-size: .85rem; }
+.beats { display: inline-flex; gap: 6px; }
+.beats i { width: 10px; height: 10px; border-radius: 50%; background: #2a303c; }
+.beats i.on { background: var(--chord); }
+
+/* media slot */
+.media-slot { background: linear-gradient(135deg, #1b1f29, #111319); border: 1px solid #262b37; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; position: relative; }
+.media-slot .yt, .media-slot .yt > * { width: 100%; height: 100%; }
+.media-slot iframe { width: 100%; height: 100%; border: 0; display: block; }
+.file-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; color: #c3c8d2; padding: .5rem; text-align: center; font-size: .85rem; }
+.file-card .note { font-size: 1.4rem; color: var(--chord); }
+.file-card .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card.empty { color: var(--dim); }
 /* buttons, sheets */
 .btn { border: 1px solid var(--chip-line); background: var(--chip); border-radius: 8px; padding: .4rem .8rem; color: #d5d9e1; }
 .btn:hover { border-color: #3b4a66; color: #fff; }

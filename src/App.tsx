@@ -7,6 +7,7 @@ import { useApp } from './state/store';
 import * as db from './storage/db';
 import { Legend } from './ui/Legend';
 import { Library } from './ui/Library';
+import { SongEditor } from './ui/SongEditor';
 import { TopBar } from './ui/TopBar';
 import './styles/theme.css';
 
@@ -26,10 +27,14 @@ function SongChip() {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, song, libraryOpen } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, song, libraryOpen, screen } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, openSong } = useApp();
 
   useEffect(() => {
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get('screen') === 'editor') {
+      useApp.getState().startEditor(null);
+      return;
+    }
     void db.getAppPrefs().then((p) => {
       setLabelMode(p.labelMode);
       if (p.lastSongId) void openSong(p.lastSongId);
@@ -54,8 +59,16 @@ export default function App() {
       '5': () => setPosition(5),
       d: () => toggleLabel(),
     },
-    !libraryOpen,
+    !libraryOpen && screen === 'practice',
   );
+
+  if (screen === 'editor') {
+    return (
+      <div className="app">
+        <SongEditor />
+      </div>
+    );
+  }
 
   return (
     <div className="app">
