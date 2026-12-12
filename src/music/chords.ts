@@ -35,3 +35,13 @@ export function sameChord(a: ChordInfo | null, b: ChordInfo | null): boolean {
   const y = [...b.pcs].sort((p, q) => p - q).join(',');
   return x === y;
 }
+
+/** The notes that define the chord's sound: its third (or suspended 4th/2nd) and its seventh (or sixth). */
+export function guideTones(c: ChordInfo): Pc[] {
+  if (c.rootPc === null) return [];
+  const root = c.rootPc;
+  const has = new Set(c.pcs.map((p) => (((p - root) % 12) + 12) % 12));
+  const third = [4, 3, 5, 2].find((i) => has.has(i));
+  const seventh = [10, 11, 9].find((i) => has.has(i));
+  return [third, seventh].filter((i): i is number => i !== undefined).map((i) => (root + i) % 12);
+}

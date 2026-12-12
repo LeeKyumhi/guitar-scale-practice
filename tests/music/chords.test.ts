@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseChord } from '../../src/music/chords';
+import { parseChord, guideTones } from '../../src/music/chords';
 
 const pcs = (s: string) => {
   const r = parseChord(s);
@@ -48,5 +48,30 @@ describe('parseChord: 6/9 chords', () => {
   it('still rejects an invalid bass', () => {
     expect('error' in parseChord('G/H')).toBe(true);
     expect('error' in parseChord('Am/')).toBe(true);
+  });
+});
+
+describe('guideTones', () => {
+  const g = (s: string) => {
+    const r = parseChord(s);
+    if ('error' in r) throw new Error(r.error);
+    return guideTones(r);
+  };
+  it('returns the third and the seventh (or sixth) of the chord', () => {
+    expect(g('G7')).toEqual([11, 5]); // B, F
+    expect(g('Am7')).toEqual([0, 7]); // C, G
+    expect(g('Cmaj7')).toEqual([4, 11]); // E, B
+    expect(g('C6')).toEqual([4, 9]); // E, A
+    expect(g('Bm7b5')).toEqual([2, 9]); // D, A
+  });
+  it('triads give just the third; sus chords their suspended note', () => {
+    expect(g('Am')).toEqual([0]);
+    expect(g('E')).toEqual([8]);
+    expect(g('Dsus4')).toEqual([7]);
+    expect(g('Dsus2')).toEqual([4]);
+    expect(g('E7#9')).toEqual([8, 2]); // the #9 is not the third
+  });
+  it('N.C. has none', () => {
+    expect(g('N.C.')).toEqual([]);
   });
 });

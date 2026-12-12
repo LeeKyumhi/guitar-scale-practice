@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPosition, getPattern, positionCount, effectiveSystem, clampPosition, stepPosition, type Position } from '../../src/music/positions';
+import { getPosition, neighbourPatterns, getPattern, positionCount, effectiveSystem, clampPosition, stepPosition, type Position } from '../../src/music/positions';
 import { OPEN_MIDI, MAX_FRET } from '../../src/music/notes';
 import { scalePcs, SCALE_TYPES, pentatonicOf, type ScaleType } from '../../src/music/scales';
 
@@ -104,6 +104,15 @@ describe('all keys, scales and positions', () => {
       }
     }
   }
+});
+
+describe('neighbourPatterns', () => {
+  it('returns the shapes just below and just above on the neck', () => {
+    const key = (p: Position) => p.minFret + '-' + p.maxFret;
+    expect(neighbourPatterns(9, 'minorPentatonic', 'box', getPosition(9, 'minorPentatonic', 1)).map(key)).toEqual([key(getPosition(9, 'minorPentatonic', 5)), key(getPosition(9, 'minorPentatonic', 2))]);
+    expect(neighbourPatterns(9, 'naturalMinor', '3nps', getPattern(9, 'naturalMinor', '3nps', 3))).toHaveLength(2);
+    expect(neighbourPatterns(9, 'minorPentatonic', 'box', null)).toEqual([]);
+  });
 });
 
 describe('3 notes per string', () => {

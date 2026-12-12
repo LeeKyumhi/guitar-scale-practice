@@ -1,4 +1,4 @@
-import { OPEN_MIDI, mod12, type Pc } from './notes';
+import { MAX_FRET, OPEN_MIDI, mod12, type Pc } from './notes';
 import { pentatonicOf, scalePcs, type ScaleType } from './scales';
 
 export type Cell = { string: number; fret: number };
@@ -170,6 +170,26 @@ export function clampPosition(p: number, count: number): 0 | PositionNumber {
 /** ←/→: 1 … count, then 0 (whole neck), wrapping. */
 export function stepPosition(p: number, delta: 1 | -1, count: number): 0 | PositionNumber {
   return (((clampPosition(p, count) + delta) % (count + 1)) + count + 1) % (count + 1) as 0 | PositionNumber;
+}
+
+/** The shapes of the same scale sitting just below and just above `pattern` on the neck (for connecting positions). */
+export function neighbourPatterns(rootPc: Pc, type: ScaleType, system: PositionSystem, pattern: Position | null): Position[] {
+  if (!pattern) return [];
+  const centre = (p: Position) => (p.minFret + p.maxFret) / 2;
+  const c = centre(pattern);
+  let below: Position | null = null;
+  let above: Position | null = null;
+  for (let n = 1; n <= positionCount(system, type); n++) {
+    const base = getPattern(rootPc, type, system, n as PositionNumber);
+    for (const by of [-12, 0, 12]) {
+      if (base.minFret + by < 0 || base.maxFret + by > MAX_FRET) continue;
+      const p = { cells: base.cells.map((x) => ({ ...x, fret: x.fret + by })), minFret: base.minFret + by, maxFret: base.maxFret + by };
+      const pc = centre(p);
+      if (pc < c - 0.25 && (!below || pc > centre(below))) below = p;
+      if (pc > c + 0.25 && (!above || pc < centre(above))) above = p;
+    }
+  }
+  return [below, above].filter((p): p is Position => p !== null);
 }
 
 export function getPattern(rootPc: Pc, type: ScaleType, system: PositionSystem, n: PositionNumber): Position {

@@ -106,4 +106,26 @@ describe('nextLabelMode (D key)', () => {
     expect(at(ms, 5, 5)?.inPosition).toBe(false);
     expect(at(ms, 5, 10)?.kind).toBe('root');
   });
+  it('guide mode rings the current chord\'s 3rd and 7th', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am7'), guide: true });
+    const guides = new Set(ms.filter((m) => m.guide).map((m) => m.pc));
+    expect([...guides].sort((a, b) => a - b)).toEqual([0, 7]);
+    expect(computeMarkers({ ...base, current: chord('Am7') }).some((m) => m.guide)).toBe(false);
+  });
+  it('guide mode with targets marks the next chord\'s guide tones, even outside the scale', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), guide: true, targets: true });
+    const targets = new Set(ms.filter((m) => m.target).map((m) => m.pc));
+    expect([...targets].sort((a, b) => a - b)).toEqual([2, 8]); // D, G#
+    expect(ms.find((m) => m.pc === 8)?.outOfScale).toBe(true);
+    expect(computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), guide: true, targets: false }).some((m) => m.target)).toBe(false);
+  });
+  it('a comparison scale adds the notes it has and the shown scale lacks', () => {
+    const ms = computeMarkers({ ...base, compare: 'naturalMinor' });
+    const extra = ms.filter((m) => m.kind === 'extra');
+    expect([...new Set(extra.map((m) => m.pc))].sort((a, b) => a - b)).toEqual([5, 11]); // F, B
+    expect(extra.every((m) => m.outOfScale)).toBe(true);
+    expect(at(ms, 5, 7)?.kind).toBe('extra'); // B on the low E string
+    const dorian = computeMarkers({ ...base, compare: 'dorian' }).filter((m) => m.kind === 'extra');
+    expect([...new Set(dorian.map((m) => m.pc))].sort((a, b) => a - b)).toEqual([6, 11]); // F#, B
+  });
 });

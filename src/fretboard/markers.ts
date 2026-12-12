@@ -1,9 +1,9 @@
-import type { ChordInfo } from '../music/chords';
+import { guideTones, type ChordInfo } from '../music/chords';
 import { MAX_FRET, OPEN_MIDI, degreeLabel, mod12, spellPc, type KeyMode, type Pc } from '../music/notes';
 import { getPosition, type Position, type PositionNumber } from '../music/positions';
 import { scalePcs, type ScaleType } from '../music/scales';
 
-export type MarkerKind = 'root' | 'chord' | 'scale' | 'next';
+export type MarkerKind = 'root' | 'chord' | 'scale' | 'next' | 'extra';
 export type LabelMode = 'name' | 'degree' | 'chord';
 
 /** D key: note names ↔ key degrees (chord-relative mode returns to names). */
@@ -21,6 +21,10 @@ export type Marker = {
   outOfScale: boolean;
   inPosition: boolean;
   nextRing: boolean;
+  /** A guide tone (3rd / 7th) of the current chord, in guide mode. */
+  guide: boolean;
+  /** A guide tone of the next chord, shown shortly before the change in guide mode. */
+  target: boolean;
   label: string;
 };
 
@@ -38,6 +42,12 @@ export type MarkerArgs = {
   scaleRoot?: Pc;
   /** Highlighted shape; when given it replaces the key position computed from `position`. */
   pattern?: Position | null;
+  /** Guide mode: ring the current chord's guide tones. */
+  guide?: boolean;
+  /** With guide mode: also mark the next chord's guide tones (the app turns this on shortly before the change). */
+  targets?: boolean;
+  /** Overlay the notes of another scale on the same root that the shown scale lacks. */
+  compare?: ScaleType | null;
 };
 
 function labelFor(pc: Pc, a: MarkerArgs): string {
@@ -54,6 +64,9 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
   const pos = a.pattern !== undefined ? a.pattern : a.position === 0 ? null : getPosition(scaleRoot, a.scale, a.position);
   const posCells = new Set(pos?.cells.map((c) => c.string + ':' + c.fret));
   const rootPc = a.current ? a.current.rootPc : scaleRoot;
+  const guides = new Set(a.guide && a.current ? guideTones(a.current) : []);
+  const targets = new Set(a.guide && a.targets && a.next ? guideTones(a.next) : []);
+  const extras = new Set(a.compare ? scalePcs(scaleRoot, a.compare).filter((p) => !scale.has(p)) : []);
 
   const out: Marker[] = [];
   for (let s = 0; s < 6; s++) {
@@ -62,16 +75,19 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       const inScale = scale.has(pc);
       const inCur = cur.has(pc);
       const inNext = nextPcs.has(pc);
-      if (!inScale && !inCur && !inNext) continue;
+      const isTarget = targets.has(pc);
+      const isExtra = extras.has(pc);
+      if (!inScale && !inCur && !inNext && !isTarget && !isExtra) continue;
 
       let kind: MarkerKind = 'scale';
       if (a.current ? inCur && pc === rootPc : pc === scaleRoot) kind = 'root';
       else if (inCur) kind = 'chord';
-      else if (inNext && !inScale) kind = 'next';
+      else if ((inNext || isTarget) && !inScale) kind = 'next';
+      else if (isExtra) kind = 'extra';
 
       const inPosition = !pos || (inScale ? posCells.has(s + ':' + f) : f >= pos.minFret && f <= pos.maxFret);
       if (a.view === 'position' && !inPosition) continue;
-      if (a.view === 'chordTones' && a.current && kind === 'scale' && !(inNext && inScale)) continue;
+      if (a.view === 'chordTones' && a.current && kind === 'scale' && !(inNext && inScale) && !isTarget) continue;
 
       out.push({
         string: s,
@@ -81,6 +97,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
         outOfScale: !inScale,
         inPosition,
         nextRing: inNext && inScale,
+        guide: guides.has(pc) && inCur,
+        target: isTarget,
         label: labelFor(pc, a),
       });
     }
