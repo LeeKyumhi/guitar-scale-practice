@@ -12,13 +12,13 @@ const INTERVAL_NAME: Record<string, string> = {
 };
 
 /** What the chord is made of and where it sits in the key. */
-function Anatomy({ chord, next, keyTonic, keyMode }: { chord: ChordInfo; next: ChordInfo | null; keyTonic: Pc; keyMode: KeyMode }) {
+function Anatomy({ chord, next, keyTonic, keyMode, compact }: { chord: ChordInfo; next: ChordInfo | null; keyTonic: Pc; keyMode: KeyMode; compact?: boolean }) {
   const an = chordAnatomy(chord, keyTonic, keyMode);
   const fn = analyzeChord(chord, keyTonic, keyMode, next);
   if (!an || !fn) return null;
-  const why = outOfKeyNotes(chord, keyTonic, keyMode);
-  // Many tones wrap to a second row; keep the card height fixed by showing fewer reasons.
-  const shown = an.tones.length > 4 ? 1 : 2;
+  const why = outOfKeyNotes(chord, keyTonic, keyMode, next);
+  // Many tones wrap to a second row, and the scale tag takes a line: keep the card height fixed by showing fewer reasons.
+  const shown = an.tones.length > 4 || compact ? 1 : 2;
   const name = (pc: Pc) => an.tones.find((t) => t.pc === pc)?.name ?? spellPc(pc, keyTonic, keyMode);
   return (
     <div className="anatomy">
@@ -119,7 +119,7 @@ export function NowNext({ active }: { active?: ActiveView }) {
             {playback.current.symbol}
           </span>
           <Beats n={bpb} on={beat} />
-          <Anatomy chord={playback.current} next={playback.next} keyTonic={keyTonic} keyMode={keyMode} />
+          <Anatomy chord={playback.current} next={playback.next} keyTonic={keyTonic} keyMode={keyMode} compact={follow !== 'key'} />
         </div>
         {active && follow !== 'key' && (
           <span className={'scale-tag' + (active.source === 'custom' ? ' custom' : '')} title={active.source === 'custom' ? '직접 고른 스케일' : '자동으로 고른 스케일'}>

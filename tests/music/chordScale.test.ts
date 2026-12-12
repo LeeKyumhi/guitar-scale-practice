@@ -92,5 +92,6 @@ describe('chordScaleFor — pentatonic', () => {
   it('N.C. and augmented keep the key scale', () => {
     expect(penta('N.C.')).toBeNull();
     expect(penta('Caug')).toBeNull();
+    expect(penta('C7#5', C, 'major')).toBeNull(); // the major pentatonic's natural 5 would clash with the ♯5
   });
 });

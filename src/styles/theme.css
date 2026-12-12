@@ -276,3 +276,7 @@ p.err { padding-left: 0; }
 .app.focus .hero.empty { display: none; }
 .anatomy .why.more { display: flex; gap: .6rem; color: var(--dim); }
 .anatomy .why.more b { color: var(--next); }
+.app.focus .hero-card .cur.long { font-size: 3.2rem; }
+.app.focus .hero-card .cur.xlong { font-size: 2.4rem; }
+/* The follow-mode scale tag sits beside the "지금" label so it never takes a line of the fixed-height card. */
+.hero-card.now .scale-tag { position: absolute; top: .45rem; left: 3.6rem; font-size: .74rem; padding: 1px 8px; z-index: 1; }

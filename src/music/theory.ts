@@ -44,7 +44,7 @@ function suffix(q: Quality, has: (i: number) => boolean): string {
     case 'major':
       return has(11) ? 'maj7' : has(9) ? '6' : '';
     case 'dom':
-      return '7';
+      return has(8) && !has(7) ? '+7' : '7';
     case 'minor':
       return has(10) ? '7' : has(9) ? '6' : '';
     case 'mMaj7':
@@ -151,7 +151,7 @@ function degreeName(i: number, has: (i: number) => boolean, q: Quality): string 
 function qualityName(q: Quality, has: (i: number) => boolean): string {
   switch (q) {
     case 'major': return has(11) ? '메이저 7' : has(9) ? '메이저 6' : '메이저';
-    case 'dom': return '도미넌트 7';
+    case 'dom': return has(8) && !has(7) ? '오그먼트 7' : '도미넌트 7';
     case 'minor': return has(10) ? '마이너 7' : has(9) ? '마이너 6' : '마이너';
     case 'mMaj7': return '마이너 메이저 7';
     case 'halfDim': return '하프 디미니시드 (m7♭5)';
@@ -203,13 +203,13 @@ const ALTERED: Record<string, string> = {
 };
 
 /** Each chord note outside the key, with a one-line reason it is there. */
-export function outOfKeyNotes(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): { pc: Pc; reason: string }[] {
+export function outOfKeyNotes(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, next?: ChordInfo | null): { pc: Pc; reason: string }[] {
   if (chord.rootPc === null) return [];
   const root = chord.rootPc;
   const q = chordQuality(root, chord.pcs);
   const has = intervals(root, chord.pcs);
   const key = new Set(keyScale(keyTonic, keyMode));
-  const a = analyzeChord(chord, keyTonic, keyMode);
+  const a = analyzeChord(chord, keyTonic, keyMode, next);
   const name = (p: Pc) => spellPc(p, keyTonic, keyMode);
   return chord.pcs
     .filter((pc) => !key.has(pc))

@@ -22,7 +22,8 @@ export function useShortcuts(map: ShortcutMap, enabled = true) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       // A dropdown keeps focus after closing without a change: give up focus so Space and ←/→ still work.
-      if (el?.tagName === 'SELECT' && !['ArrowUp', 'ArrowDown', 'Enter', 'Tab'].includes(e.key)) el.blur();
+      // Only for transport keys; letters keep the dropdown's type-ahead.
+      if (el?.tagName === 'SELECT' && [' ', 'ArrowLeft', 'ArrowRight', '[', ']', 'Escape'].includes(e.key)) el.blur();
       else if (isTyping(e.target)) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const fn = ref.current[k];

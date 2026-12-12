@@ -114,6 +114,15 @@ describe('theory audit fixes', () => {
     expect(analyzeChord(c('C7'), 0, 'major', c('F7'))).toMatchObject({ numeral: 'I7', tag: 'blues' });
     expect(analyzeChord(c('C7'), 0, 'major')).toMatchObject({ tag: 'blues' });
   });
+  it('reasons agree with the header when I7 heads to IV', () => {
+    const r = outOfKeyNotes(c('C7'), 0, 'major', c('F'));
+    expect(r[0].reason).not.toContain('블루스');
+    expect(r[0].reason).toContain('V7/IV');
+  });
+  it('augmented sevenths keep their + in numeral and name', () => {
+    expect(inC('C7#5')?.numeral).toBe('I+7');
+    expect(chordAnatomy(c('C7#5'), 0, 'major')!.quality).toBe('오그먼트 7');
+  });
   it('double accidentals fall back to the plain name', () => {
     expect(chordAnatomy(c('E7#9'), 9, 'minor')!.tones.find((t) => t.pc === 7)?.name).toBe('G');
   });

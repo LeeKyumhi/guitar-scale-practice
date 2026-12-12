@@ -37,6 +37,8 @@ export function chordScaleFor(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, 
     if (q === 'minor' || q === 'mMaj7') return { root, scale: 'minorPentatonic' };
     // The Hendrix chord: its ♯9 is the minor third the minor pentatonic is built on.
     if (q === 'dom' && has(3) && has(4)) return { root, scale: 'minorPentatonic' };
+    // An augmented seventh (C7#5): any pentatonic's natural 5 would clash, keep the key scale.
+    if (q === 'dom' && has(8) && !has(7)) return null;
     if (q === 'sus') {
       // Power and sus chords have no third: take the one the key gives (E5 in E minor → minor).
       const keyPcs = new Set(scalePcs(keyTonic, keyMode === 'major' ? 'major' : 'naturalMinor'));

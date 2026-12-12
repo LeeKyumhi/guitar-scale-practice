@@ -148,7 +148,8 @@ export function SongEditor() {
     const click = clickForBeat(prev, bi, bpb);
     if (clickOn && player.isPlaying() && click) playClick(click.accent);
     // Tap mode ends after a pause; with no taps at all, after a longer one.
-    if (tapping && performance.now() - lastTapAt.current > (taps.length > 0 ? TAP_IDLE_MS : TAP_START_MS)) setTapping(false);
+    const idle = performance.now() - lastTapAt.current;
+    if (tapping && (taps.length > 0 ? idle > TAP_IDLE_MS : !player.isPlaying() && idle > TAP_START_MS)) setTapping(false);
   }, !!player);
 
   // Space = tap, only while tap mode is on (and only on this screen).
@@ -205,17 +206,22 @@ export function SongEditor() {
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
+    let id: string;
     try {
-      await doSave();
+      id = await doSave();
     } catch {
       useApp.getState().showToast('저장에 실패했어요. 저장 공간을 확인하고 다시 시도해 주세요.');
-    } finally {
       setSaving(false);
+      return;
     }
+    player?.pause();
+    leaveEditor();
+    await openSong(id, { reload: true });
   };
-  const doSave = async () => {
+  const doSave = async (): Promise<string> => {
     cancelAnalysis();
     const staleBlobs: string[] = [];
+    let newBlob: string | null = null;
     const id = editing?.id ?? crypto.randomUUID();
     let src: SongSource;
     if (kind === 'youtube') src = { kind: 'youtube', videoId: videoId! };
@@ -223,6 +229,7 @@ export function SongEditor() {
     else {
       const blobKey = `blob-${id}-${Date.now()}`;
       await db.putBlob(blobKey, file!.blob);
+      newBlob = blobKey;
       if (editing?.source.kind === 'file') staleBlobs.push(editing.source.blobKey);
       src = { kind: 'file', blobKey, fileName: file!.name };
     }
@@ -242,12 +249,15 @@ export function SongEditor() {
       createdAt: editing?.createdAt ?? now,
       updatedAt: now,
     };
-    await db.saveSong(song);
+    try {
+      await db.saveSong(song);
+    } catch (e) {
+      if (newBlob) await db.deleteBlob(newBlob).catch(() => {});
+      throw e;
+    }
     // Old audio goes only once the song no longer points at it.
     for (const k of staleBlobs) await db.deleteBlob(k).catch(() => {});
-    player?.pause();
-    leaveEditor();
-    await openSong(id, { reload: true });
+    return id;
   };
 
   return (
