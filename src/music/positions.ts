@@ -78,9 +78,61 @@ function addExtraNotes(box: Note[], rootPc: Pc, type: ScaleType): Note[] {
   return result;
 }
 
+/** Diatonic modes: semitones above the parent major's root. They reuse its cells, so a chord change inside one key keeps the hand still. */
+const MODE_OFFSET: Partial<Record<ScaleType, number>> = { dorian: 2, phrygian: 4, lydian: 5, mixolydian: 7, locrian: 11 };
+const MAJOR_PENTA_DEGREES = [0, 2, 4, 7, 9];
+const MINOR_PENTA_DEGREES = [0, 3, 5, 7, 10];
+
+/** Position 1 of a scale rooted on `offset` within the parent is the parent box whose 6th string starts at or just below that root. */
+function rotated(offset: number, degrees: number[], n: PositionNumber): PositionNumber {
+  let k = 0;
+  degrees.forEach((d, i) => {
+    if (d <= offset) k = i;
+  });
+  return (((k + n - 1) % 5) + 1) as PositionNumber;
+}
+
+/** Moves the given scale degrees (relative to root) up a semitone: same string if the span stays ≤ 4 frets, else a neighbouring string. */
+function raise(notes: Note[], rootPc: Pc, degrees: number[]): Note[] {
+  const out = notes.map((c) => ({ ...c }));
+  for (const c of out) {
+    if (!degrees.includes(mod12(c.midi - rootPc))) continue;
+    const midi = c.midi + 1;
+    const fits = (s: number, fret: number) => {
+      if (s < 0 || s > 5 || fret < 0) return false;
+      const others = out.filter((o) => o !== c && o.string === s);
+      if (others.some((o) => o.fret === fret)) return false;
+      const frets = [...others.map((o) => o.fret), fret];
+      return Math.max(...frets) - Math.min(...frets) <= 4;
+    };
+    const target = [c.string, c.string - 1, c.string + 1].find((s) => fits(s, midi - OPEN_MIDI[s])) ?? c.string;
+    c.string = target;
+    c.fret = midi - OPEN_MIDI[target];
+    c.midi = midi;
+  }
+  return out;
+}
+
+function buildNotes(rootPc: Pc, type: ScaleType, n: PositionNumber): Note[] {
+  const mode = MODE_OFFSET[type];
+  if (mode !== undefined) return buildNotes(mod12(rootPc - mode), 'major', rotated(mode, MAJOR_PENTA_DEGREES, n));
+  switch (type) {
+    case 'minorPentatonic':
+    case 'majorPentatonic':
+      return pentatonicBox(rootPc, type, n);
+    case 'harmonicMinor':
+      return raise(buildNotes(rootPc, 'naturalMinor', n), rootPc, [10]);
+    case 'melodicMinor':
+      return raise(buildNotes(rootPc, 'naturalMinor', n), rootPc, [8, 10]);
+    case 'phrygianDominant':
+      return buildNotes(mod12(rootPc + 5), 'harmonicMinor', rotated(7, MINOR_PENTA_DEGREES, n));
+    default:
+      return addExtraNotes(pentatonicBox(rootPc, type, n), rootPc, type);
+  }
+}
+
 export function getPosition(rootPc: Pc, type: ScaleType, n: PositionNumber): Position {
-  let notes = pentatonicBox(rootPc, type, n);
-  if (type === 'major' || type === 'naturalMinor') notes = addExtraNotes(notes, rootPc, type);
+  const notes = buildNotes(rootPc, type, n);
   const cells = notes.map(({ string, fret }) => ({ string, fret }));
   const frets = cells.map((c) => c.fret);
   return { cells, minFret: Math.min(...frets), maxFret: Math.max(...frets) };

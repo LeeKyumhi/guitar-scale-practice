@@ -47,6 +47,34 @@ describe('7-note CAGED positions', () => {
   });
 });
 
+describe('modes reuse the parent major positions', () => {
+  it('D dorian 1 = C major 2, F lydian 1 = C major 3, G mixolydian 1 = C major 4, B locrian 1 = C major 5, E phrygian 1 = C major 3', () => {
+    const same = (a: Position, b: Position) => expect([...a.cells.map(key)].sort()).toEqual([...b.cells.map(key)].sort());
+    same(getPosition(2, 'dorian', 1), getPosition(0, 'major', 2));
+    same(getPosition(5, 'lydian', 1), getPosition(0, 'major', 3));
+    same(getPosition(7, 'mixolydian', 1), getPosition(0, 'major', 4));
+    same(getPosition(11, 'locrian', 1), getPosition(0, 'major', 5));
+    same(getPosition(4, 'phrygian', 1), getPosition(0, 'major', 3));
+    same(getPosition(2, 'dorian', 5), getPosition(0, 'major', 1));
+  });
+});
+
+describe('altered minor scales', () => {
+  it('A harmonic minor position 1 raises the G on the B and D strings', () => {
+    expect(fretsByString(getPosition(9, 'harmonicMinor', 1))).toEqual([[5, 7, 8], [5, 6, 9], [4, 5, 7], [6, 7], [5, 7, 8], [5, 7, 8]]);
+  });
+  it('E phrygian dominant uses the A harmonic minor shapes', () => {
+    const hm = new Set([1, 2, 3, 4, 5].flatMap((n) => getPosition(9, 'harmonicMinor', n as 1).cells.map(key)));
+    for (const n of [1, 2, 3, 4, 5] as const) for (const c of getPosition(4, 'phrygianDominant', n).cells) expect(hm.has(key(c))).toBe(true);
+  });
+  it('A blues position 1 is the minor pentatonic box plus the ♭5', () => {
+    const p = getPosition(9, 'blues', 1);
+    const mine = new Set(p.cells.map(key));
+    for (const c of getPosition(9, 'minorPentatonic', 1).cells) expect(mine.has(key(c))).toBe(true);
+    expect(p.cells.filter((c) => pcOf(c.string, c.fret) === 3).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe('all keys, scales and positions', () => {
   for (let root = 0; root < 12; root++) {
     for (const type of SCALE_TYPES as ScaleType[]) {
@@ -60,14 +88,17 @@ describe('all keys, scales and positions', () => {
           }
           const pcs = new Set(scalePcs(root, type));
           for (const c of p.cells) expect(pcs.has(pcOf(c.string, c.fret))).toBe(true);
+          expect(new Set(p.cells.map((c) => pcOf(c.string, c.fret))).size).toBe(pcs.size);
+          expect(new Set(p.cells.map(key)).size).toBe(p.cells.length);
           if (type === 'minorPentatonic' || type === 'majorPentatonic') {
             for (const s of strings) expect(s.length).toBe(2);
           } else {
+            for (const s of strings) expect(s[s.length - 1] - s[0]).toBeLessThanOrEqual(4);
+          }
+          if (type === 'major' || type === 'naturalMinor' || type === 'blues') {
             const penta = getPosition(root, pentatonicOf(type), n);
             const mine = new Set(p.cells.map(key));
             for (const c of penta.cells) expect(mine.has(key(c))).toBe(true);
-            expect(new Set(p.cells.map((c) => pcOf(c.string, c.fret))).size).toBe(7);
-            for (const s of strings) expect(s[s.length - 1] - s[0]).toBeLessThanOrEqual(4);
           }
         });
       }
