@@ -73,7 +73,7 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours, intervalFrom } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours, intervalFrom, nextMarks, outsideTones } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError, toggleIntervalFrom } = useApp();
   const helpOpen = useApp((s) => s.helpOpen);
   const chordScalesOpen = useApp((s) => s.chordScalesOpen);
@@ -93,6 +93,7 @@ export default function App() {
     void db.getAppPrefs().then((p) => {
       useApp.getState().setSystem(p.system);
       useApp.getState().setGuide(p.guide);
+      useApp.setState({ nextMarks: p.nextMarks, outsideTones: p.outsideTones });
       setLabelMode(p.labelMode);
       setView(p.view);
       if (p.lastSongId) void openSong(p.lastSongId);
@@ -102,7 +103,7 @@ export default function App() {
   const playingNow = playback?.phase === 'playing';
   const current = playingNow ? playback.current : null;
   const next = playback?.next ?? null;
-  const showNext = playback ? (playback.phase === 'playing' ? playback.showNext : playback.beatsUntilStart <= 1) : false;
+  const showNext = nextMarks && (playback ? (playback.phase === 'playing' ? playback.showNext : playback.beatsUntilStart <= 1) : false);
 
   // One source of truth for the scale on screen: dots, position box and zoom all use it.
   const active = useMemo(
@@ -115,9 +116,9 @@ export default function App() {
     () =>
       computeMarkers({
         keyTonic, keyMode, scale: active.scale, scaleRoot: active.root, pattern: active.pattern, position, labelMode, current, next, showNext, view,
-        guide, targets, compare: compare === active.scale ? null : compare, intervalFrom,
+        guide, targets, compare: compare === active.scale ? null : compare, intervalFrom, scaleOnly: !outsideTones,
       }),
-    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare, intervalFrom],
+    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare, intervalFrom, outsideTones],
   );
   const pos = active.pattern;
   const neighbourBoxes = useMemo(
@@ -214,6 +215,8 @@ export default function App() {
               playing={!!song}
               scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true, rootNameFor(active.root, current))}
               guide={guide}
+              nextMarks={nextMarks}
+              outsideTones={outsideTones}
               compareLabel={compareAdds ? '+ ' + scaleName(active.root, compare!, keyTonic, keyMode, true) : undefined}
               neighbours={neighbours && neighbourBoxes.length > 0}
               intervalLabel={intervalFrom ? spellPc(OPEN_MIDI[intervalFrom.string] + intervalFrom.fret, keyTonic, keyMode) : undefined}

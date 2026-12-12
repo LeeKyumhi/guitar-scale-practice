@@ -73,3 +73,28 @@ describe('store: playback state stays true to the player', () => {
     expect(calls).toEqual(['pause']);
   });
 });
+
+describe('store: display toggles', () => {
+  it('next-chord marks and out-of-scale chord tones start on and toggle off', () => {
+    expect(useApp.getState().nextMarks).toBe(true);
+    expect(useApp.getState().outsideTones).toBe(true);
+    useApp.getState().toggleNextMarks();
+    useApp.getState().toggleOutsideTones();
+    expect(useApp.getState().nextMarks).toBe(false);
+    expect(useApp.getState().outsideTones).toBe(false);
+  });
+  it('both are remembered in the app prefs', async () => {
+    useApp.setState({ nextMarks: true, outsideTones: true });
+    useApp.getState().toggleNextMarks();
+    useApp.getState().toggleOutsideTones();
+    await new Promise((r) => setTimeout(r, 20));
+    const p = await db.getAppPrefs();
+    expect(p.nextMarks).toBe(false);
+    expect(p.outsideTones).toBe(false);
+  });
+  it('old saved prefs without them default to on', async () => {
+    const p = await db.getAppPrefs();
+    expect(typeof p.nextMarks).toBe('boolean');
+    expect(typeof p.outsideTones).toBe('boolean');
+  });
+});

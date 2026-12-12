@@ -55,6 +55,8 @@ export type MarkerArgs = {
   compare?: ScaleType | null;
   /** Interval mode: label every note as a degree of this cell's note and mark the 1-3-5-7 built on it. */
   intervalFrom?: Cell | null;
+  /** Only the scale's own notes: chord tones, next-chord notes and targets outside the scale are left out (comparison notes stay). */
+  scaleOnly?: boolean;
 };
 
 function labelFor(pc: Pc, a: MarkerArgs, spelled?: Map<Pc, string>): string {
@@ -90,6 +92,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       const isTarget = targets.has(pc) && (!pos || (f >= pos.minFret && f <= pos.maxFret));
       const isExtra = extras.has(pc);
       if (!inScale && !inCur && !inNext && !isTarget && !isExtra) continue;
+      if (a.scaleOnly && !inScale && !isExtra) continue;
 
       let kind: MarkerKind = 'scale';
       if (a.current ? inCur && pc === rootPc : pc === scaleRoot) kind = 'root';
