@@ -1,4 +1,4 @@
-import { guideTones, type ChordInfo } from '../music/chords';
+import { guideTones, soundingPcs, type ChordInfo } from '../music/chords';
 import { MAX_FRET, OPEN_MIDI, degreeLabel, mod12, spellPc, type KeyMode, type Pc } from '../music/notes';
 import { getPosition, type Position, type PositionNumber } from '../music/positions';
 import { scalePcs, type ScaleType } from '../music/scales';
@@ -66,7 +66,7 @@ function labelFor(pc: Pc, a: MarkerArgs, spelled?: Map<Pc, string>): string {
 export function computeMarkers(a: MarkerArgs): Marker[] {
   const scaleRoot = a.scaleRoot ?? a.keyTonic;
   const scale = new Set(scalePcs(scaleRoot, a.scale));
-  const cur = new Set(a.current?.pcs ?? []);
+  const cur = new Set(a.current ? soundingPcs(a.current) : []);
   const nextPcs = new Set(a.showNext && a.next ? a.next.pcs.filter((p) => !cur.has(p)) : []);
   const pos = a.pattern !== undefined ? a.pattern : a.position === 0 ? null : getPosition(scaleRoot, a.scale, a.position);
   const posCells = new Set(pos?.cells.map((c) => c.string + ':' + c.fret));

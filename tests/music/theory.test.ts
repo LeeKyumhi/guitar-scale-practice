@@ -46,7 +46,8 @@ describe('analyzeChord (roman numerals and function)', () => {
     expect(inC('Fm')).toMatchObject({ numeral: 'iv', fn: 'S', tag: 'borrowed' });
     expect(inC('Bb')).toMatchObject({ numeral: '♭VII', fn: 'S', tag: 'borrowed' });
     expect(inC('Ab')).toMatchObject({ numeral: '♭VI', tag: 'borrowed' });
-    expect(inC('Db')).toMatchObject({ numeral: '♭II', fn: null, tag: 'chromatic' });
+    expect(inC('Db')).toMatchObject({ numeral: '♭II', fn: 'S', tag: 'neapolitan' });
+    expect(inC('Gb')).toMatchObject({ fn: null, tag: 'chromatic' });
     expect(analyzeChord(c('N.C.'), 0, 'major')).toBeNull();
   });
 });
@@ -129,6 +130,34 @@ describe('theory audit fixes', () => {
   it('the most telling reason comes first', () => {
     const r = outOfKeyNotes(c('C7#9#11'), 9, 'minor');
     expect(r[r.length - 1].reason).toContain('구성음');
+  });
+});
+
+describe('polish', () => {
+  it('slash chords: the bass is named as a key degree; F/G works as the dominant', () => {
+    expect(inC('C/E')).toMatchObject({ numeral: 'I', bass: '3', fn: 'T' });
+    expect(inC('F/G')).toMatchObject({ numeral: 'IV', bass: '5', fn: 'D' });
+    expect(inC('C')?.bass).toBeUndefined();
+    const a = chordAnatomy(c('F/G'), 0, 'major')!;
+    expect(a.tones.find((t) => t.pc === 7)).toMatchObject({ bass: true, degree: '9' });
+    expect(outOfKeyNotes(c('Am/G#'), 9, 'minor').map((n) => n.pc)).toEqual([8]);
+  });
+  it('a slash bass never changes the chord type; its degree follows the written letter', () => {
+    expect(inC('C/Bb')).toMatchObject({ numeral: 'I', bass: '♭7', tag: 'diatonic' });
+    expect(inC('E/G#')?.bass).toBe('♯5');
+    expect(inC('A/C#')?.bass).toBe('♯1');
+  });
+  it('Neapolitan and tritone substitute get a function', () => {
+    expect(inC('Db')).toMatchObject({ fn: 'S', tag: 'neapolitan' });
+    expect(inC('Db7')).toMatchObject({ fn: 'D', tag: 'tritoneSub' });
+  });
+  it('power and sus chords take the case of the key triad on that degree', () => {
+    expect(inC('E5')?.numeral).toBe('iii5');
+    expect(inC('Dsus4')?.numeral).toBe('iisus');
+    expect(inC('G5')?.numeral).toBe('V5');
+  });
+  it('a 7sus4 names its suspended note 4, not 11', () => {
+    expect(chordAnatomy(c('G7sus4'), 0, 'major')!.tones.map((t) => t.degree)).toEqual(['1', '4', '5', '♭7']);
   });
 });
 

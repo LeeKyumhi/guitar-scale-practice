@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { barStartTime } from '../timing/timeline';
+import { barStartTime, chordAfter } from '../timing/timeline';
 import { analyzeChord } from '../music/theory';
 
 const CELLS = 8;
@@ -23,12 +23,12 @@ export function BarStrip() {
 
   const symbolsOf = (b: number) => bars[b % bars.length].slots.map((s) => s.chord.symbol).join(' ');
   const numeralsOf = (b: number) =>
-    bars[b % bars.length].slots.map((s, i, slots) => {
-      const following = i + 1 < slots.length ? slots[i + 1].chord : bars[(b + 1) % bars.length].slots[0].chord;
-      const a = analyzeChord(s.chord, keyTonic, keyMode, following);
+    bars[b % bars.length].slots.map((s, i) => {
+      const a = analyzeChord(s.chord, keyTonic, keyMode, chordAfter(bars, b, i, loopOn ? loop : null));
       return (
         <i key={i} className={a?.fn ? 'fn-' + a.fn : ''}>
-          {a?.numeral ?? '—'}
+          {a ? a.numeral : '—'}
+          {a?.bass && <sub>/{a.bass}</sub>}
         </i>
       );
     });

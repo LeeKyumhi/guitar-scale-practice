@@ -104,3 +104,11 @@ export function timelineAt(t: number, bars: Bar[], sync: Sync, loop?: { startBar
     targetsDue: until !== null && until <= Math.max(1, Math.min(2, Math.floor(slots[i].beats / 2))),
   };
 }
+
+/** The chord after a slot (bar is absolute); at the end of an active loop, the loop's first chord. */
+export function chordAfter(bars: Bar[], bar: number, slot: number, loop?: { startBar: number; endBar: number } | null): ChordInfo {
+  const slots = bars[bar % bars.length].slots;
+  if (slot + 1 < slots.length) return slots[slot + 1].chord;
+  const nextBar = loop && bar === loop.endBar ? loop.startBar : bar + 1;
+  return bars[nextBar % bars.length].slots[0].chord;
+}

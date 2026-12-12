@@ -1,12 +1,20 @@
 import { Chord } from '@tonaljs/tonal';
-import type { ChordInfo } from './chords';
+import { foreignBass, soundingPcs, type ChordInfo } from './chords';
 import { chordQuality, diatonicTriad, type Quality } from './chordScale';
 import { mod12, spellPc, type KeyMode, type Pc } from './notes';
 import { scalePcs } from './scales';
 
 export type HarmonicFn = 'T' | 'S' | 'D';
-export type ChordTag = 'diatonic' | 'harmonicMinor' | 'melodicMinor' | 'secondary' | 'borrowed' | 'blues' | 'altered' | 'chromatic';
-export type ChordAnalysis = { numeral: string; fn: HarmonicFn | null; tag: ChordTag; /** Root of the chord a secondary dominant leads to. */ target?: Pc };
+export type ChordTag = 'diatonic' | 'harmonicMinor' | 'melodicMinor' | 'secondary' | 'borrowed' | 'blues' | 'altered' | 'neapolitan' | 'tritoneSub' | 'chromatic';
+export type ChordAnalysis = {
+  numeral: string;
+  fn: HarmonicFn | null;
+  tag: ChordTag;
+  /** Root of the chord a secondary dominant leads to. */
+  target?: Pc;
+  /** Slash-chord bass as a key degree ("3" for C/E in C). */
+  bass?: string;
+};
 
 export const FN_LABEL: Record<HarmonicFn, string> = { T: '토닉', S: '서브도미넌트', D: '도미넌트' };
 export const TAG_LABEL: Record<ChordTag, string> = {
@@ -17,6 +25,8 @@ export const TAG_LABEL: Record<ChordTag, string> = {
   blues: '블루스',
   melodicMinor: '멜로딕 마이너',
   altered: '텐션 도미넌트',
+  neapolitan: '나폴리 화음',
+  tritoneSub: '트라이톤 대리',
   chromatic: '키 밖 코드',
 };
 
@@ -62,19 +72,49 @@ function suffix(q: Quality, has: (i: number) => boolean): string {
   }
 }
 
-function numeralOf(semis: number, q: Quality, has: (i: number) => boolean): string {
+const KEY_DEGREE = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'];
+
+/** lowerSus: a chord without a third (sus, power) takes the case of the key's triad on that degree (E5 in C → iii5). */
+function numeralOf(semis: number, q: Quality, has: (i: number) => boolean, lowerSus = false): string {
   const base = NUM[mod12(semis)];
-  return (LOWER.includes(q) ? base.toLowerCase() : base) + suffix(q, has);
+  return (LOWER.includes(q) || lowerSus ? base.toLowerCase() : base) + suffix(q, has);
 }
 
 /** Roman numeral, harmonic function and where the chord comes from, relative to the key (next: the chord that follows, when known). */
 export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, next?: ChordInfo | null): ChordAnalysis | null {
+  const a = analyzeCore(chord, keyTonic, keyMode, next);
+  if (!a || chord.rootPc === null || chord.bass === undefined || chord.bass === chord.rootPc) return a;
+  const out: ChordAnalysis = { ...a, bass: bassDegree(chord, keyTonic, keyMode) };
+  // A foreign bass on the 5th (F/G, Dm7/G) makes the chord work as the dominant.
+  if (foreignBass(chord) !== undefined && mod12(chord.bass - keyTonic) === 7) out.fn = 'D';
+  return out;
+}
+
+const LETTERS = 'CDEFGAB';
+const MAJOR_SEMIS = [0, 2, 4, 5, 7, 9, 11];
+
+/** The bass as a key degree, numbered by its written letter (E/G♯ in C → ♯5, not ♭6). */
+function bassDegree(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): string {
+  const semis = mod12(chord.bass! - keyTonic);
+  const m = chord.symbol.match(/\/([A-G])/);
+  const tonicLetter = spellPc(keyTonic, keyTonic, keyMode)[0];
+  if (!m) return KEY_DEGREE[semis];
+  const n = (LETTERS.indexOf(m[1]) - LETTERS.indexOf(tonicLetter) + 7) % 7;
+  let diff = semis - MAJOR_SEMIS[n];
+  if (diff > 6) diff -= 12;
+  if (diff < -6) diff += 12;
+  const acc = diff === 0 ? '' : diff > 0 ? '♯'.repeat(diff) : '♭'.repeat(-diff);
+  return Math.abs(diff) > 2 ? KEY_DEGREE[semis] : acc + (n + 1);
+}
+
+function analyzeCore(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, next?: ChordInfo | null): ChordAnalysis | null {
   if (chord.rootPc === null) return null;
   const root = chord.rootPc;
   const q = chordQuality(root, chord.pcs);
   const has = intervals(root, chord.pcs);
   const d = mod12(root - keyTonic);
-  const numeral = numeralOf(d, q, has);
+  const triadHere = diatonicTriad(root, keyTonic, keyMode);
+  const numeral = numeralOf(d, q, has, q === 'sus' && (triadHere === 'minor' || triadHere === 'dim'));
   const inSet = (set: Pc[]) => chord.pcs.every((p) => set.includes(p));
   const dimLike = q === 'dim' || q === 'dim7' || q === 'halfDim';
   const plainMajor = q === 'major' && !has(11) && !has(9);
@@ -106,6 +146,9 @@ export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, n
   }
   // An altered V7 (G7♭9, G7♯5) is still the dominant.
   if (q === 'dom' && d === 7) return { numeral, fn: 'D', tag: 'altered' };
+  // On ♭II: a major chord is the Neapolitan (before V), a dominant seventh stands in for V7.
+  if (d === 1 && q === 'dom') return { numeral, fn: 'D', tag: 'tritoneSub' };
+  if (d === 1 && q === 'major') return { numeral, fn: 'S', tag: 'neapolitan' };
   if (q === 'dom') {
     const sec = toTarget(mod12(root + 5), 'V' + suffix(q, has));
     if (sec) return sec;
@@ -138,7 +181,7 @@ function degreeName(i: number, has: (i: number) => boolean, q: Quality): string 
     case 2: return third || has(10) || has(11) ? '9' : '2';
     case 3: return has(4) ? '♯9' : '♭3';
     case 4: return '3';
-    case 5: return third || has(10) || has(11) ? '11' : '4';
+    case 5: return third || has(2) ? '11' : '4';
     case 6: return has(7) ? '♯11' : '♭5';
     case 7: return '5';
     case 8: return has(7) ? '♭13' : '♯5';
@@ -162,7 +205,7 @@ function qualityName(q: Quality, has: (i: number) => boolean): string {
   }
 }
 
-export type ChordTone = { pc: Pc; name: string; degree: string; inKey: boolean };
+export type ChordTone = { pc: Pc; name: string; degree: string; inKey: boolean; /** The slash-chord bass. */ bass?: boolean };
 
 const pretty = (n: string) => n[0] + n.slice(1).replace(/##/g, '𝄪').replace(/bb/g, '𝄫').replace(/#/g, '♯').replace(/b/g, '♭');
 
@@ -179,6 +222,14 @@ export function chordSpelling(chord: ChordInfo): Map<Pc, string> {
   return out;
 }
 
+/** chordSpelling plus the slash bass, spelled as written (F/G → G). */
+function spellingWithBass(chord: ChordInfo): Map<Pc, string> {
+  const out = new Map(chordSpelling(chord));
+  const m = chord.symbol.match(/\/([A-G](?:#{1,2}|b{1,2}|♯|♭)?)$/);
+  if (chord.bass !== undefined && m && !out.has(chord.bass)) out.set(chord.bass, pretty(m[1].replace(/♯/g, '#').replace(/♭/g, 'b')));
+  return out;
+}
+
 /** The chord's notes as degrees of its root (1 ♭3 5 ♭7 …, extensions as 9/11/13), in stacking order. */
 export function chordAnatomy(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): { quality: string; tones: ChordTone[] } | null {
   if (chord.rootPc === null) return null;
@@ -186,9 +237,15 @@ export function chordAnatomy(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): 
   const q = chordQuality(root, chord.pcs);
   const has = intervals(root, chord.pcs);
   const key = new Set(keyScale(keyTonic, keyMode));
-  const spelled = chordSpelling(chord);
-  const tones = chord.pcs
-    .map((pc) => ({ pc, name: spelled.get(pc) ?? spellPc(pc, keyTonic, keyMode), degree: degreeName(mod12(pc - root), has, q), inKey: key.has(pc) }))
+  const spelled = spellingWithBass(chord);
+  const tones = soundingPcs(chord)
+    .map((pc) => ({
+      pc,
+      name: spelled.get(pc) ?? spellPc(pc, keyTonic, keyMode),
+      degree: degreeName(mod12(pc - root), has, q),
+      inKey: key.has(pc),
+      ...(chord.bass === pc && pc !== root ? { bass: true } : {}),
+    }))
     .sort((a, b) => RANK[a.degree] - RANK[b.degree]);
   return { quality: qualityName(q, has), tones };
 }
@@ -211,17 +268,23 @@ export function outOfKeyNotes(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, 
   const key = new Set(keyScale(keyTonic, keyMode));
   const a = analyzeChord(chord, keyTonic, keyMode, next);
   const name = (p: Pc) => spellPc(p, keyTonic, keyMode);
-  return chord.pcs
+  return soundingPcs(chord)
     .filter((pc) => !key.has(pc))
     .map((pc) => {
       const d = mod12(pc - keyTonic);
       const deg = degreeName(mod12(pc - root), has, q);
-      let reason = '키 밖의 음 (반음계)';
+      let reason = pc === foreignBass(chord) ? '베이스 진행의 경과음' : '키 밖의 음 (반음계)';
       let rank = 3;
       const sec = a?.tag === 'secondary' && a.target !== undefined ? a.target : null;
       if (sec !== null && pc === mod12(sec - 1)) {
         reason = `이끎음 — 반음 위 ${name(sec)}로 풀려요 (${a!.numeral}, 세컨더리 도미넌트)`;
         rank = 0;
+      } else if (a?.tag === 'neapolitan' && pc === root) {
+        reason = '나폴리 화음(♭II)의 근음 — V로 가기 전의 서브도미넌트';
+        rank = 1;
+      } else if (a?.tag === 'tritoneSub' && pc === root) {
+        reason = '트라이톤 대리 — V7과 3·7도를 공유하고 반음 아래 I로 풀려요';
+        rank = 1;
       } else if (ALTERED[deg]) {
         reason = ALTERED[deg];
         rank = 1;
