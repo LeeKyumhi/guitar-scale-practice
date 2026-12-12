@@ -14,6 +14,8 @@ export type TimelineState =
       current: ChordInfo;
       next: ChordInfo | null;
       showNext: boolean;
+      /** Whole beats left until the next different chord (1 = it changes on the next beat); null if it never changes. */
+      beatsUntilNext: number | null;
     };
 
 const EPS = 1e-6;
@@ -76,5 +78,6 @@ export function timelineAt(t: number, bars: Bar[], sync: Sync): TimelineState {
     current,
     next,
     showNext: next !== null && beatsUntil > 0 && beatsUntil <= 1 + EPS,
+    beatsUntilNext: next === null ? null : Math.max(1, Math.ceil(beatsUntil - EPS)),
   };
 }

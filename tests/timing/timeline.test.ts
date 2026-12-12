@@ -91,3 +91,25 @@ describe('timelineAt', () => {
     expect(s.progressInBar).toBeCloseTo(2.5 / 4);
   });
 });
+
+describe('beatsUntilNext', () => {
+  const BEAT = 60 / 90;
+  it('counts whole beats left before the next different chord (ceil), across repeated chords', () => {
+    const p = bars('Am | Am | G');
+    const at = (beat: number) => {
+      const s = timelineAt(2 + beat * BEAT, p, sync);
+      if (s.phase !== 'playing') throw new Error('not playing');
+      return s.beatsUntilNext;
+    };
+    expect(at(0)).toBe(8);
+    expect(at(0.5)).toBe(8);
+    expect(at(1)).toBe(7);
+    expect(at(7.2)).toBe(1);
+    expect(at(8)).toBe(4); // on G: Am comes back after the cycle
+  });
+  it('is null when the progression never changes chord', () => {
+    const s = timelineAt(3, bars('Am | Am'), sync);
+    if (s.phase !== 'playing') throw new Error('not playing');
+    expect(s.beatsUntilNext).toBeNull();
+  });
+});
