@@ -2,7 +2,7 @@ import type { Song } from '../song/types';
 import { useApp } from '../state/store';
 import * as db from '../storage/db';
 
-/** Dev-only: seeds a song backed by docs/test-audio/click-120bpm-2s.wav. ?demo=1[&seek=seconds][&play=1] */
+/** Dev-only: seeds a song backed by docs/test-audio/click-120bpm-2s.wav. ?demo=1[&prog=…][&key=0-11][&mode=major|minor][&bpb=3|4][&seek=seconds][&play=1] */
 export async function seedDemo(q: URLSearchParams) {
   const res = await fetch('/docs/test-audio/click-120bpm-2s.wav');
   const blob = await res.blob();
@@ -12,10 +12,10 @@ export async function seedDemo(q: URLSearchParams) {
     id: 'demo',
     title: '데모 · 120 BPM 클릭 트랙',
     source: { kind: 'file', blobKey: 'demo-blob', fileName: 'click-120bpm-2s.wav' },
-    keyTonic: 9,
-    keyMode: 'minor',
-    defaultScale: 'minorPentatonic',
-    beatsPerBar: 4,
+    keyTonic: Number(q.get('key') ?? 9),
+    keyMode: q.get('mode') === 'major' ? 'major' : 'minor',
+    defaultScale: q.get('mode') === 'major' ? 'majorPentatonic' : 'minorPentatonic',
+    beatsPerBar: q.get('bpb') === '3' ? 3 : 4,
     progressionText: q.get('prog') ?? 'Am | G | F | E7',
     bpm: 120,
     t0: 2,

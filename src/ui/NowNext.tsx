@@ -17,6 +17,8 @@ function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc;
   const fn = analyzeChord(chord, keyTonic, keyMode);
   if (!an || !fn) return null;
   const why = outOfKeyNotes(chord, keyTonic, keyMode);
+  // Many tones wrap to a second row; keep the card height fixed by showing fewer reasons.
+  const shown = an.tones.length > 4 ? 1 : 2;
   const name = (pc: Pc) => an.tones.find((t) => t.pc === pc)?.name ?? spellPc(pc, keyTonic, keyMode);
   return (
     <div className="anatomy">
@@ -34,11 +36,16 @@ function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc;
           </span>
         ))}
       </div>
-      {why.map((w) => (
-        <p key={w.pc} className="why">
+      {why.slice(0, shown).map((w) => (
+        <p key={w.pc} className="why" title={name(w.pc) + ' ' + w.reason}>
           <b>{name(w.pc)}</b> {w.reason}
         </p>
       ))}
+      {why.length > shown && (
+        <span className="why-more" title={why.map((w) => name(w.pc) + ' ' + w.reason).join('\n')}>
+          외 {why.length - shown}개 더 (마우스를 올려 보세요)
+        </span>
+      )}
     </div>
   );
 }
@@ -101,7 +108,10 @@ export function NowNext({ active }: { active?: ActiveView }) {
       <div className="hero-card now">
         <span className="lbl">지금</span>
         <div className="now-main">
-          <span className={'cur' + (playback.current.rootPc === null ? ' nc' : '')} key={playback.barAbs + playback.current.symbol}>
+          <span
+            className={'cur' + (playback.current.rootPc === null ? ' nc' : '') + (playback.current.symbol.length > 6 ? ' xlong' : playback.current.symbol.length > 4 ? ' long' : '')}
+            key={playback.barAbs + playback.current.symbol}
+          >
             {playback.current.symbol}
           </span>
           <Beats n={bpb} on={beat} />

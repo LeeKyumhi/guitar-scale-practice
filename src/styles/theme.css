@@ -261,3 +261,15 @@ p.err { padding-left: 0; }
 .legend span.iv-cell::before { background: transparent; border: 3px solid #fff; width: 6px; height: 6px; }
 .legend span.iv-oct::before { background: transparent; border: 2px dashed #fff; width: 8px; height: 8px; }
 .legend span.iv-arp::before { background: #2f3747; box-shadow: 0 0 0 2px #e8ecf4; }
+
+/* Fixed hero height: a chord with many tones or reasons must not push the fretboard down mid-song. */
+.hero:not(.empty) { height: 158px; }
+.hero:not(.empty) .hero-card { min-height: 0; }
+.anatomy .tones { flex-wrap: nowrap; overflow: hidden; }
+.anatomy .tone { flex: none; }
+.anatomy .why { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anatomy .why-more { font-size: .7rem; color: var(--dim); cursor: help; }
+.hero-card .cur.long { font-size: 2.7rem; }
+.hero-card .cur.xlong { font-size: 2.1rem; }
+.anatomy { flex: 1; }
+.anatomy .tones { flex-wrap: wrap; max-height: 3.4rem; }
