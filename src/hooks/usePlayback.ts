@@ -80,7 +80,7 @@ export function usePlayback() {
     if (click && s.clickOn && player.isPlaying()) playClick(click.accent);
 
     if (bars) {
-      const next = timelineAt(t, bars, sync);
+      const next = timelineAt(t, bars, sync, s.loopOn && s.loop ? s.loop : null);
       if (!sameState(s.playback, next)) s.setPlayback(next);
     }
     if (nowMs - lastTimeSet.current > 100) {

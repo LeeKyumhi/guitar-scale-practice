@@ -80,14 +80,14 @@ function grainPaths(x0: number, x1: number, y0: number, y1: number): string[] {
   return out;
 }
 
-function Note({ m, g, onClick }: { m: Marker; g: Geo; onClick?: (c: { string: number; fret: number }) => void }) {
+function Note({ m, g, onClick, dimOutside }: { m: Marker; g: Geo; onClick?: (c: { string: number; fret: number }) => void; dimOutside?: boolean }) {
   const { R } = g;
   const solid = (m.kind === 'root' || m.kind === 'chord') && !m.outOfScale;
   const color =
     m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : m.kind === 'next' ? COLORS.next : m.kind === 'extra' ? COLORS.extra : COLORS.scale;
   const fill = solid ? color : m.kind === 'scale' ? (m.inPosition ? COLORS.scale : 'rgba(18,20,26,.78)') : 'rgba(18,20,26,.88)';
   const textColor = solid ? '#1a1206' : m.kind === 'scale' ? (m.inPosition ? '#f1f4f8' : COLORS.scaleText) : color;
-  const opacity = m.interval === 'dim' ? (m.kind === 'root' || m.kind === 'chord' ? 0.7 : 0.22) : m.interval === 'arp' || m.interval === 'cell' || m.interval === 'octave' ? 1 : m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
+  const opacity = m.interval === 'dim' ? (m.kind === 'root' || m.kind === 'chord' ? 0.7 : 0.22) : m.interval === 'arp' || m.interval === 'cell' || m.interval === 'octave' ? 1 : m.inPosition ? 1 : dimOutside ? (m.kind === 'scale' ? 0.3 : 0.42) : m.kind === 'scale' ? 0.6 : 0.62;
   const stroke = m.outOfScale ? color : m.kind === 'scale' && m.inPosition ? 'rgba(255,255,255,.16)' : 'none';
   const cx = g.x(m.fret);
   const cy = g.y(m.string);
@@ -129,12 +129,15 @@ function FretboardImpl({
   range = { start: 0, end: MAX_FRET },
   neighbours = [],
   onNoteClick,
+  dimOutside,
 }: {
   markers: Marker[];
   position: Position | null;
   range?: FretRange;
   neighbours?: Position[];
   onNoteClick?: (c: { string: number; fret: number }) => void;
+  /** While a song plays, notes outside the position step back so the hand's area reads first. */
+  dimOutside?: boolean;
 }) {
   const g = geometry(range);
   const { start, end, H, padT, COL_W, ROW, R, TOP, BOT, x, line, y } = g;
@@ -183,8 +186,8 @@ function FretboardImpl({
             y={TOP}
             width={(boxEnd - boxStart + 1) * COL_W}
             height={BOT - TOP}
-            fill="rgba(130,170,255,.13)"
-            stroke="rgba(150,185,255,.6)"
+            fill="rgba(130,170,255,.19)"
+            stroke="rgba(160,195,255,.85)"
             strokeWidth={1.5}
           />
         )}
@@ -265,7 +268,7 @@ function FretboardImpl({
       {markers
         .filter((m) => m.fret >= start && m.fret <= end)
         .map((m) => (
-          <Note key={m.string + ':' + m.fret} m={m} g={g} onClick={onNoteClick} />
+          <Note key={m.string + ':' + m.fret} m={m} g={g} onClick={onNoteClick} dimOutside={dimOutside} />
         ))}
     </svg>
   );

@@ -42,7 +42,8 @@ describe('computeMarkers', () => {
   });
   it('rings next-chord tones and adds out-of-scale ones as next markers', () => {
     const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('G'), showNext: true });
-    expect(at(ms, 5, 3)?.nextRing).toBe(true);
+    expect(at(ms, 3, 5)?.nextRing).toBe(true); // G inside position 1
+    expect(at(ms, 5, 3)?.nextRing).toBe(false); // G at fret 3: outside the position, no ring
     expect(at(ms, 4, 5)?.nextRing).toBe(true);
     const b = ms.filter((m) => m.pc === 11);
     expect(b.length).toBeGreaterThan(0);
@@ -139,6 +140,15 @@ describe('nextLabelMode (D key)', () => {
     expect(at(ms, 4, 7)?.interval).toBe('arp'); // E on the A string
     expect(at(ms, 4, 5)?.interval).toBe('dim'); // D on the A string
     expect(computeMarkers(base).every((m) => m.interval === null)).toBe(true);
+  });
+  it('chord tones are spelled from the chord (B♭ in C, not A♯)', () => {
+    const ms = computeMarkers({ ...base, keyTonic: 0, keyMode: 'major', scale: 'majorPentatonic', current: chord('Bb') });
+    expect(ms.find((m) => m.pc === 10)?.label).toBe('B♭');
+  });
+  it('next-chord rings stay inside the position range', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), showNext: true });
+    expect(ms.filter((m) => m.nextRing || m.kind === 'next').every((m) => m.fret >= 5 && m.fret <= 8)).toBe(true);
+    expect(ms.some((m) => m.kind === 'next')).toBe(true);
   });
   it('out-of-scale targets stay inside the position range', () => {
     const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), guide: true, targets: true });

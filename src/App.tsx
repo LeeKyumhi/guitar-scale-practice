@@ -16,6 +16,7 @@ import { Legend } from './ui/Legend';
 import { Library } from './ui/Library';
 import { errorMessage, MediaSlot, type SlotSource } from './ui/MediaSlot';
 import { NowNext } from './ui/NowNext';
+import { rootNameFor } from './music/theory';
 import { HelpOverlay, Toast } from './ui/Overlays';
 import { SongEditor } from './ui/SongEditor';
 import { scaleName } from './ui/ChordScales';
@@ -202,11 +203,11 @@ export default function App() {
           <div hidden={focus}>
             <ScaleDock keyLocked={!!song} />
           </div>
-          <Fretboard markers={markers} position={pos} range={range} neighbours={neighbourBoxes} onNoteClick={toggleIntervalFrom} />
+          <Fretboard markers={markers} position={pos} range={range} neighbours={neighbourBoxes} onNoteClick={toggleIntervalFrom} dimOutside={!!current} />
           <div className="board-foot" hidden={focus}>
             <Legend
               playing={!!song}
-              scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true)}
+              scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true, rootNameFor(active.root, current))}
               guide={guide}
               compareLabel={compare && compare !== active.scale ? '+ ' + scaleName(active.root, compare, keyTonic, keyMode, true) : undefined}
               neighbours={neighbours}

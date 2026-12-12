@@ -95,6 +95,34 @@ describe('review fixes', () => {
   });
 });
 
+describe('theory audit fixes', () => {
+  it('blues entered in a minor key: dominant I7 is still the blues tonic', () => {
+    expect(inAm('A7')).toMatchObject({ numeral: 'I7', fn: 'T', tag: 'blues' });
+    expect(analyzeChord(c('E7'), 4, 'minor')).toMatchObject({ numeral: 'I7', fn: 'T', tag: 'blues' });
+  });
+  it('altered dominants on V keep their dominant function', () => {
+    expect(inC('G7b9')).toMatchObject({ numeral: 'V7', fn: 'D' });
+    expect(inC('G7#5')?.fn).toBe('D');
+    expect(inAm('E7#5')?.fn).toBe('D');
+  });
+  it('minor tonic with a major 6th or 7th is still the tonic', () => {
+    expect(inAm('Am6')).toMatchObject({ fn: 'T', tag: 'melodicMinor' });
+    expect(inAm('AmMaj7')).toMatchObject({ fn: 'T', tag: 'melodicMinor' });
+  });
+  it('I7 heading to a plain IV reads as V7/IV; to IV7 it stays blues', () => {
+    expect(analyzeChord(c('C7'), 0, 'major', c('F'))).toMatchObject({ numeral: 'V7/IV', tag: 'secondary' });
+    expect(analyzeChord(c('C7'), 0, 'major', c('F7'))).toMatchObject({ numeral: 'I7', tag: 'blues' });
+    expect(analyzeChord(c('C7'), 0, 'major')).toMatchObject({ tag: 'blues' });
+  });
+  it('double accidentals fall back to the plain name', () => {
+    expect(chordAnatomy(c('E7#9'), 9, 'minor')!.tones.find((t) => t.pc === 7)?.name).toBe('G');
+  });
+  it('the most telling reason comes first', () => {
+    const r = outOfKeyNotes(c('C7#9#11'), 9, 'minor');
+    expect(r[r.length - 1].reason).toContain('구성음');
+  });
+});
+
 describe('chordAnatomy', () => {
   const deg = (s: string, k = 9, m: 'major' | 'minor' = 'minor') => chordAnatomy(c(s), k, m)!.tones.map((t) => t.degree);
   it('names chord tones as degrees of the chord root, extensions as 9/11/13', () => {

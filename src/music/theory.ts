@@ -1,11 +1,11 @@
 import { Chord } from '@tonaljs/tonal';
 import type { ChordInfo } from './chords';
-import { chordQuality, type Quality } from './chordScale';
+import { chordQuality, diatonicTriad, type Quality } from './chordScale';
 import { mod12, spellPc, type KeyMode, type Pc } from './notes';
 import { scalePcs } from './scales';
 
 export type HarmonicFn = 'T' | 'S' | 'D';
-export type ChordTag = 'diatonic' | 'harmonicMinor' | 'secondary' | 'borrowed' | 'blues' | 'chromatic';
+export type ChordTag = 'diatonic' | 'harmonicMinor' | 'melodicMinor' | 'secondary' | 'borrowed' | 'blues' | 'altered' | 'chromatic';
 export type ChordAnalysis = { numeral: string; fn: HarmonicFn | null; tag: ChordTag; /** Root of the chord a secondary dominant leads to. */ target?: Pc };
 
 export const FN_LABEL: Record<HarmonicFn, string> = { T: '토닉', S: '서브도미넌트', D: '도미넌트' };
@@ -15,6 +15,8 @@ export const TAG_LABEL: Record<ChordTag, string> = {
   secondary: '세컨더리 도미넌트',
   borrowed: '차용 화음',
   blues: '블루스',
+  melodicMinor: '멜로딕 마이너',
+  altered: '텐션 도미넌트',
   chromatic: '키 밖 코드',
 };
 
@@ -65,18 +67,8 @@ function numeralOf(semis: number, q: Quality, has: (i: number) => boolean): stri
   return (LOWER.includes(q) ? base.toLowerCase() : base) + suffix(q, has);
 }
 
-/** The triad the key builds on a scale note: 'minor', 'dim' or 'major'; null when the note is not in the key. */
-function diatonicTriad(pc: Pc, tonic: Pc, mode: KeyMode): 'major' | 'minor' | 'dim' | null {
-  const list = keyScale(tonic, mode);
-  const i = list.indexOf(pc);
-  if (i < 0) return null;
-  const third = mod12(list[(i + 2) % 7] - pc);
-  const fifth = mod12(list[(i + 4) % 7] - pc);
-  return fifth === 6 ? 'dim' : third === 3 ? 'minor' : 'major';
-}
-
-/** Roman numeral, harmonic function and where the chord comes from, relative to the key. */
-export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): ChordAnalysis | null {
+/** Roman numeral, harmonic function and where the chord comes from, relative to the key (next: the chord that follows, when known). */
+export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, next?: ChordInfo | null): ChordAnalysis | null {
   if (chord.rootPc === null) return null;
   const root = chord.rootPc;
   const q = chordQuality(root, chord.pcs);
@@ -93,9 +85,9 @@ export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): 
     if (d === 11 && dimLike) return { numeral, fn: 'D', tag: 'harmonicMinor' };
     // Dorian IV (D or D7 in A minor).
     if (d === 5 && (q === 'major' || q === 'dom')) return { numeral, fn: 'S', tag: 'borrowed' };
+    // Minor tonic with a major 6th or 7th (Am6, AmMaj7).
+    if (d === 0 && (q === 'minor' || q === 'mMaj7')) return { numeral, fn: 'T', tag: 'melodicMinor' };
   }
-  // Blues: dominant sevenths on I and IV act as tonic and subdominant.
-  if (keyMode === 'major' && q === 'dom' && (d === 0 || d === 5)) return { numeral, fn: d === 0 ? 'T' : 'S', tag: 'blues' };
 
   const toTarget = (target: Pc, head: string): ChordAnalysis | null => {
     const triad = diatonicTriad(target, keyTonic, keyMode);
@@ -103,6 +95,17 @@ export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): 
     const t = NUM[mod12(target - keyTonic)];
     return { numeral: head + '/' + (triad === 'minor' ? t.toLowerCase() : t), fn: 'D', tag: 'secondary', target };
   };
+  if (q === 'dom' && (d === 0 || (keyMode === 'major' && d === 5))) {
+    // I7 into a plain IV is a V7/IV; otherwise dominant sevenths on I and IV are the blues tonic and subdominant.
+    const nextRoot = next && next.rootPc !== null ? next.rootPc : null;
+    if (d === 0 && nextRoot === mod12(keyTonic + 5) && chordQuality(nextRoot, next!.pcs) !== 'dom') {
+      const sec = toTarget(nextRoot, 'V' + suffix(q, has));
+      if (sec) return sec;
+    }
+    return { numeral, fn: d === 0 ? 'T' : 'S', tag: 'blues' };
+  }
+  // An altered V7 (G7♭9, G7♯5) is still the dominant.
+  if (q === 'dom' && d === 7) return { numeral, fn: 'D', tag: 'altered' };
   if (q === 'dom') {
     const sec = toTarget(mod12(root + 5), 'V' + suffix(q, has));
     if (sec) return sec;
@@ -164,11 +167,12 @@ export type ChordTone = { pc: Pc; name: string; degree: string; inKey: boolean }
 const pretty = (n: string) => n[0] + n.slice(1).replace(/##/g, '𝄪').replace(/bb/g, '𝄫').replace(/#/g, '♯').replace(/b/g, '♭');
 
 /** Note names spelled from the chord root (B♭ D F, not A♯ D F), by pitch class. */
-function chordSpelling(chord: ChordInfo): Map<Pc, string> {
+export function chordSpelling(chord: ChordInfo): Map<Pc, string> {
   const raw = chord.symbol.replace(/♯/g, '#').replace(/♭/g, 'b');
   const main = /6\/9/.test(raw) ? raw : raw.split('/')[0];
   const out = new Map<Pc, string>();
   for (const n of Chord.get(main).notes) {
+    if (/##|bb/.test(n.slice(1))) continue; // F𝄪 reads as G, like the fretboard
     const pc = mod12('C_D_EF_G_A_B'.indexOf(n[0]) + [...n.slice(1)].reduce((s, ch) => s + (ch === '#' ? 1 : ch === 'b' ? -1 : 0), 0));
     if (!out.has(pc)) out.set(pc, pretty(n));
   }
@@ -213,30 +217,46 @@ export function outOfKeyNotes(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode):
       const d = mod12(pc - keyTonic);
       const deg = degreeName(mod12(pc - root), has, q);
       let reason = '키 밖의 음 (반음계)';
+      let rank = 3;
       const sec = a?.tag === 'secondary' && a.target !== undefined ? a.target : null;
       if (sec !== null && pc === mod12(sec - 1)) {
         reason = `이끎음 — 반음 위 ${name(sec)}로 풀려요 (${a!.numeral}, 세컨더리 도미넌트)`;
+        rank = 0;
       } else if (ALTERED[deg]) {
         reason = ALTERED[deg];
+        rank = 1;
       } else if (sec !== null) {
         reason = `${a!.numeral} — ${name(sec)} 코드로 가는 코드의 구성음`;
+        rank = 4;
       } else if (a?.tag === 'blues' && deg === '♭7') {
         reason = '블루스·믹솔리디안의 ♭7 — 블루스에선 I7·IV7이 기본 코드';
+        rank = 1;
       } else if (keyMode === 'minor' && d === 11) {
         reason = `하모닉 마이너의 7도 — 반음 위 근음 ${name(keyTonic)}로 끌어당기는 이끎음`;
+        rank = 1;
       } else if (keyMode === 'minor' && d === 9) {
         reason = '멜로딕 마이너·도리안의 6도';
+        rank = 2;
       } else if (keyMode === 'minor' && d === 4) {
         reason = `같은 근음 메이저(${name(keyTonic)} 메이저)에서 빌려 온 장3도`;
+        rank = 2;
       } else if (keyMode === 'major' && (d === 3 || d === 8 || d === 10)) {
         reason = `같은 근음 마이너(${name(keyTonic)} 마이너)에서 빌려 온 음`;
+        rank = 2;
       }
-      return { pc, reason };
-    });
+      return { pc, reason, rank };
+    })
+    .sort((x, y) => x.rank - y.rank)
+    .map(({ pc, reason }) => ({ pc, reason }));
 }
 
 /** 1-3-5-7 stacked from a note, each picked from the available notes (a 6th stands in when there is no 7th). */
 export function arpeggioPcs(root: Pc, available: Set<Pc>): Pc[] {
   const pick = (opts: number[]) => opts.map((i) => mod12(root + i)).find((p) => available.has(p));
   return [root, pick([4, 3]), pick([7, 6, 8]), pick([11, 10, 9])].filter((p): p is Pc => p !== undefined);
+}
+
+/** A scale root spelled like the chord when it is one of its notes (A♭ 메이저 펜타 over A♭, not G♯). */
+export function rootNameFor(root: Pc, chord: ChordInfo | null): string | undefined {
+  return chord && chord.rootPc !== null ? chordSpelling(chord).get(root) : undefined;
 }

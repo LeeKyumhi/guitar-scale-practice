@@ -42,7 +42,8 @@ function flatten(bars: Bar[], bpb: number): FlatSlot[] {
   return out;
 }
 
-export function timelineAt(t: number, bars: Bar[], sync: Sync): TimelineState {
+/** loop (absolute bar numbers, when the loop is on): at its end the next chord is the one at its start. */
+export function timelineAt(t: number, bars: Bar[], sync: Sync, loop?: { startBar: number; endBar: number } | null): TimelineState {
   const bpb = sync.beatsPerBar;
   const slots = flatten(bars, bpb);
   const beat = (t - sync.t0) / beatLength(sync);
@@ -69,6 +70,24 @@ export function timelineAt(t: number, bars: Bar[], sync: Sync): TimelineState {
     break;
   }
 
+  if (loop) {
+    const barNow = Math.floor(beat / bpb + EPS);
+    const loopEnd = (loop.endBar + 1) * bpb;
+    if (barNow >= loop.startBar && barNow <= loop.endBar && (next === null || beat + beatsUntil >= loopEnd - EPS)) {
+      // The change, if any, comes from the loop start onwards (within the loop).
+      next = null;
+      beatsUntil = Infinity;
+      outer: for (let b = loop.startBar; b <= loop.endBar; b++) {
+        for (const s of bars[b % bars.length].slots) {
+          if (sameChord(s.chord, current)) continue;
+          if (b * bpb + s.startBeat >= beat - EPS && b <= barNow) break outer; // reached "now": nothing different in between
+          next = s.chord;
+          beatsUntil = loopEnd - beat + (b - loop.startBar) * bpb + s.startBeat;
+          break outer;
+        }
+      }
+    }
+  }
   const until = next === null ? null : Math.max(1, Math.ceil(beatsUntil - EPS));
   const barAbs = Math.floor(beat / bpb + EPS);
   const beatInBar = Math.max(0, beat - barAbs * bpb);

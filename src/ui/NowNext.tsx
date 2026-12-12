@@ -3,7 +3,7 @@ import { useApp } from '../state/store';
 import { scaleName } from './ChordScales';
 import type { ChordInfo } from '../music/chords';
 import { spellPc, type KeyMode, type Pc } from '../music/notes';
-import { analyzeChord, chordAnatomy, FN_LABEL, outOfKeyNotes, TAG_LABEL } from '../music/theory';
+import { analyzeChord, chordAnatomy, FN_LABEL, outOfKeyNotes, rootNameFor, TAG_LABEL } from '../music/theory';
 
 const INTERVAL_NAME: Record<string, string> = {
   '1': '근음', '2': '장2도', '♭3': '단3도', '3': '장3도', '4': '완전4도', '♭5': '감5도', '5': '완전5도', '♯5': '증5도',
@@ -12,9 +12,9 @@ const INTERVAL_NAME: Record<string, string> = {
 };
 
 /** What the chord is made of and where it sits in the key. */
-function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc; keyMode: KeyMode }) {
+function Anatomy({ chord, next, keyTonic, keyMode }: { chord: ChordInfo; next: ChordInfo | null; keyTonic: Pc; keyMode: KeyMode }) {
   const an = chordAnatomy(chord, keyTonic, keyMode);
-  const fn = analyzeChord(chord, keyTonic, keyMode);
+  const fn = analyzeChord(chord, keyTonic, keyMode, next);
   if (!an || !fn) return null;
   const why = outOfKeyNotes(chord, keyTonic, keyMode);
   // Many tones wrap to a second row; keep the card height fixed by showing fewer reasons.
@@ -42,9 +42,13 @@ function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc;
         </p>
       ))}
       {why.length > shown && (
-        <span className="why-more" title={why.map((w) => name(w.pc) + ' ' + w.reason).join('\n')}>
-          외 {why.length - shown}개 더 (마우스를 올려 보세요)
-        </span>
+        <p className="why more">
+          {why.slice(shown).map((w) => (
+            <span key={w.pc}>
+              <b>{name(w.pc)}</b> {w.reason.split(' — ')[0]}
+            </span>
+          ))}
+        </p>
       )}
     </div>
   );
@@ -115,11 +119,11 @@ export function NowNext({ active }: { active?: ActiveView }) {
             {playback.current.symbol}
           </span>
           <Beats n={bpb} on={beat} />
-          <Anatomy chord={playback.current} keyTonic={keyTonic} keyMode={keyMode} />
+          <Anatomy chord={playback.current} next={playback.next} keyTonic={keyTonic} keyMode={keyMode} />
         </div>
         {active && follow !== 'key' && (
           <span className={'scale-tag' + (active.source === 'custom' ? ' custom' : '')} title={active.source === 'custom' ? '직접 고른 스케일' : '자동으로 고른 스케일'}>
-            {scaleName(active.root, active.scale, keyTonic, keyMode, true)}
+            {scaleName(active.root, active.scale, keyTonic, keyMode, true, rootNameFor(active.root, playback.current))}
           </span>
         )}
       </div>

@@ -19,7 +19,11 @@ export function useShortcuts(map: ShortcutMap, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      // A dropdown keeps focus after closing without a change: give up focus so Space and ←/→ still work.
+      if (el?.tagName === 'SELECT' && !['ArrowUp', 'ArrowDown', 'Enter', 'Tab'].includes(e.key)) el.blur();
+      else if (isTyping(e.target)) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const fn = ref.current[k];
       if (fn) {

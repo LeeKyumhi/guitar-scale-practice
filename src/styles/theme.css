@@ -273,3 +273,6 @@ p.err { padding-left: 0; }
 .hero-card .cur.xlong { font-size: 2.1rem; }
 .anatomy { flex: 1; }
 .anatomy .tones { flex-wrap: wrap; max-height: 3.4rem; }
+.app.focus .hero.empty { display: none; }
+.anatomy .why.more { display: flex; gap: .6rem; color: var(--dim); }
+.anatomy .why.more b { color: var(--next); }

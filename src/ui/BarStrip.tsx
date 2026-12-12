@@ -23,8 +23,9 @@ export function BarStrip() {
 
   const symbolsOf = (b: number) => bars[b % bars.length].slots.map((s) => s.chord.symbol).join(' ');
   const numeralsOf = (b: number) =>
-    bars[b % bars.length].slots.map((s, i) => {
-      const a = analyzeChord(s.chord, keyTonic, keyMode);
+    bars[b % bars.length].slots.map((s, i, slots) => {
+      const following = i + 1 < slots.length ? slots[i + 1].chord : bars[(b + 1) % bars.length].slots[0].chord;
+      const a = analyzeChord(s.chord, keyTonic, keyMode, following);
       return (
         <i key={i} className={a?.fn ? 'fn-' + a.fn : ''}>
           {a?.numeral ?? '—'}
@@ -45,7 +46,7 @@ export function BarStrip() {
         const cls = ['bar'];
         if (b < cur) cls.push('past');
         if (b === cur) cls.push('cur');
-        if (b === cur + 1) cls.push('nx');
+        if (b === (loopOn && loop && cur === loop.endBar ? loop.startBar : cur + 1)) cls.push('nx');
         if (b % bars.length === 0) cls.push('cycle');
         if (inLoop(b)) cls.push(loopOn ? 'loop on' : 'loop');
         if (pendingLoopStart === b) cls.push('pending');

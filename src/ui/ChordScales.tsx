@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { chordScaleFor, overrideRoots } from '../music/chordScale';
 import { spellPc, type Pc } from '../music/notes';
+import { rootNameFor } from '../music/theory';
 import { SCALE_GROUPS, SCALE_LABELS, SCALE_SHORT, type ScaleType } from '../music/scales';
 import { FOLLOW_LABELS, useApp } from '../state/store';
 import type { Follow } from '../music/activeScale';
 
-export function scaleName(root: Pc, scale: ScaleType, keyTonic: Pc, keyMode: 'major' | 'minor', short = false): string {
-  return spellPc(root, keyTonic, keyMode) + ' ' + (short ? SCALE_SHORT : SCALE_LABELS)[scale];
+export function scaleName(root: Pc, scale: ScaleType, keyTonic: Pc, keyMode: 'major' | 'minor', short = false, rootName?: string): string {
+  return (rootName ?? spellPc(root, keyTonic, keyMode)) + ' ' + (short ? SCALE_SHORT : SCALE_LABELS)[scale];
 }
 
 /** Top-bar control: does the scale follow the chords, plus the per-chord editor. */
@@ -67,7 +68,7 @@ function ChordScalesSheet({ onClose }: { onClose: () => void }) {
         <ul>
           {chords.map((c) => {
             const auto = chordScaleFor(c, keyTonic, keyMode, level);
-            const autoLabel = auto ? scaleName(auto.root, auto.scale, keyTonic, keyMode) : '키 스케일 그대로';
+            const autoLabel = auto ? scaleName(auto.root, auto.scale, keyTonic, keyMode, false, rootNameFor(auto.root, c)) : '키 스케일 그대로';
             const custom = chordScales[c.symbol];
             const roots = overrideRoots(c.rootPc as Pc, keyTonic, custom);
             return (
@@ -89,10 +90,10 @@ function ChordScalesSheet({ onClose }: { onClose: () => void }) {
                   <option value="auto">자동 · {autoLabel}</option>
                   {roots.map((r) =>
                     SCALE_GROUPS.map((g) => (
-                      <optgroup key={r + g.label} label={spellPc(r, keyTonic, keyMode) + ' 기준 · ' + g.label}>
+                      <optgroup key={r + g.label} label={(rootNameFor(r, c) ?? spellPc(r, keyTonic, keyMode)) + ' 기준 · ' + g.label}>
                         {g.types.map((t) => (
                           <option key={t} value={r + ':' + t}>
-                            {scaleName(r, t, keyTonic, keyMode)}
+                            {scaleName(r, t, keyTonic, keyMode, false, rootNameFor(r, c))}
                           </option>
                         ))}
                       </optgroup>

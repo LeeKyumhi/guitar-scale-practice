@@ -92,6 +92,31 @@ describe('timelineAt', () => {
   });
 });
 
+describe('loop-aware next chord', () => {
+  const BEAT = 60 / 90;
+  const p = bars('Am | Dm | G | E7');
+  const loop = { startBar: 1, endBar: 2 };
+  const at = (beat: number) => {
+    const s = timelineAt(2 + beat * BEAT, p, sync, loop);
+    if (s.phase !== 'playing') throw new Error('not playing');
+    return s;
+  };
+  it('at the end of the loop the next chord is the loop start', () => {
+    const s = at(8 + 2.5); // bar 3 (G), last bar of the loop
+    expect(s.next?.symbol).toBe('Dm');
+    expect(s.beatsUntilNext).toBe(2);
+    expect(s.targetsDue).toBe(true);
+  });
+  it('inside the loop nothing changes', () => {
+    expect(at(4 + 1).next?.symbol).toBe('G');
+  });
+  it('a loop over one chord has no next chord', () => {
+    const s = timelineAt(2 + 5 * BEAT, p, sync, { startBar: 1, endBar: 1 });
+    if (s.phase !== 'playing') throw new Error('not playing');
+    expect(s.next).toBeNull();
+  });
+});
+
 describe('targetsDue', () => {
   const BEAT = 60 / 90;
   const due = (p: Bar[], beat: number, s: Sync = sync) => {

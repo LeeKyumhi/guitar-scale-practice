@@ -36,15 +36,15 @@ describe('chordScaleFor — modes', () => {
     expect(mode('D7', C, 'major')).toEqual({ root: 2, scale: 'mixolydian' });
     expect(mode('Fm', C, 'major')).toEqual({ root: 5, scale: 'dorian' });
     expect(mode('CmMaj7', C, 'major')).toEqual({ root: 0, scale: 'melodicMinor' });
-    expect(mode('Bb', C, 'major')).toEqual({ root: 10, scale: 'major' });
+    expect(mode('Bb', C, 'major')).toEqual({ root: 10, scale: 'mixolydian' }); // ♭VII borrowed from C aeolian
     expect(mode('Dsus4', A, 'minor')).toEqual({ root: 2, scale: 'dorian' }); // D G A is diatonic to A minor
     expect(mode('Bbsus4', C, 'major')).toEqual({ root: 10, scale: 'mixolydian' });
     expect(mode('F#m7b5', C, 'major')).toEqual({ root: 6, scale: 'locrian' });
   });
   it('a 7#9 is a dominant chord, not a minor one', () => {
     expect(mode('E7#9')).toEqual({ root: 4, scale: 'phrygianDominant' });
-    expect(mode('C7#9', C, 'major')).toEqual({ root: 0, scale: 'mixolydian' });
-    expect(penta('E7#9')).toEqual({ root: 4, scale: 'majorPentatonic' });
+    expect(mode('C7#9', C, 'major')).toEqual({ root: 0, scale: 'blues' });
+    expect(penta('E7#9', 4, 'major')).toEqual({ root: 4, scale: 'minorPentatonic' }); // the Hendrix chord: the ♯9 is the minor 3rd
   });
   it('a diminished seventh gets the harmonic minor a half step above', () => {
     expect(mode('G#dim7')).toEqual({ root: 9, scale: 'harmonicMinor' });
@@ -52,6 +52,23 @@ describe('chordScaleFor — modes', () => {
   it('augmented chords and N.C. keep the key scale (null)', () => {
     expect(mode('Caug', C, 'major')).toBeNull();
     expect(mode('N.C.')).toBeNull();
+  });
+});
+
+describe('chordScaleFor — audit fixes', () => {
+  it('non-diatonic major triads take the mode their origin implies', () => {
+    expect(mode('D', C, 'major')).toEqual({ root: 2, scale: 'mixolydian' }); // V/V
+    expect(mode('G', 2, 'minor')).toEqual({ root: 7, scale: 'mixolydian' }); // dorian IV
+    expect(mode('E', 11, 'minor')).toEqual({ root: 4, scale: 'mixolydian' }); // Hotel California IV
+    expect(mode('C', 4, 'major')).toEqual({ root: 0, scale: 'lydian' }); // Hey Joe ♭VI
+    expect(mode('Ab', C, 'major')).toEqual({ root: 8, scale: 'lydian' });
+    expect(mode('Bb', A, 'minor')).toEqual({ root: 10, scale: 'lydian' }); // ♭II
+  });
+  it('dominants with ♭9/♭13 or resolving to a minor chord get phrygian dominant', () => {
+    expect(mode('E7b9', C, 'major')).toEqual({ root: 4, scale: 'phrygianDominant' });
+    expect(mode('A7', C, 'major')).toEqual({ root: 9, scale: 'phrygianDominant' }); // V7/ii
+    expect(mode('D7', C, 'major')).toEqual({ root: 2, scale: 'mixolydian' }); // V7/V (major target)
+    expect(mode('G7#5', C, 'major')).toEqual({ root: 7, scale: 'phrygianDominant' });
   });
 });
 

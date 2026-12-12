@@ -2,7 +2,7 @@ import { guideTones, type ChordInfo } from '../music/chords';
 import { MAX_FRET, OPEN_MIDI, degreeLabel, mod12, spellPc, type KeyMode, type Pc } from '../music/notes';
 import { getPosition, type Position, type PositionNumber } from '../music/positions';
 import { scalePcs, type ScaleType } from '../music/scales';
-import { arpeggioPcs } from '../music/theory';
+import { arpeggioPcs, chordSpelling } from '../music/theory';
 
 export type MarkerKind = 'root' | 'chord' | 'scale' | 'next' | 'extra';
 export type LabelMode = 'name' | 'degree' | 'chord';
@@ -57,8 +57,8 @@ export type MarkerArgs = {
   intervalFrom?: Cell | null;
 };
 
-function labelFor(pc: Pc, a: MarkerArgs): string {
-  if (a.labelMode === 'name') return spellPc(pc, a.keyTonic, a.keyMode);
+function labelFor(pc: Pc, a: MarkerArgs, spelled?: Map<Pc, string>): string {
+  if (a.labelMode === 'name') return spelled?.get(pc) ?? spellPc(pc, a.keyTonic, a.keyMode);
   if (a.labelMode === 'chord' && a.current && a.current.rootPc !== null) return degreeLabel(pc, a.current.rootPc);
   return degreeLabel(pc, a.keyTonic);
 }
@@ -73,6 +73,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
   const rootPc = a.current ? a.current.rootPc : scaleRoot;
   const guides = new Set(a.guide && a.current ? guideTones(a.current) : []);
   const targets = new Set(a.guide && a.targets && a.next ? guideTones(a.next) : []);
+  const spelled = a.current && a.current.rootPc !== null ? chordSpelling(a.current) : undefined;
   const ivPc = a.intervalFrom ? mod12(OPEN_MIDI[a.intervalFrom.string] + a.intervalFrom.fret) : null;
   const arp = new Set(ivPc === null ? [] : arpeggioPcs(ivPc, scale));
   const extras = new Set(a.compare ? scalePcs(scaleRoot, a.compare).filter((p) => !scale.has(p)) : []);
@@ -83,7 +84,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       const pc = mod12(OPEN_MIDI[s] + f);
       const inScale = scale.has(pc);
       const inCur = cur.has(pc);
-      const inNext = nextPcs.has(pc);
+      // The next chord's notes, like its targets, only where the hand is.
+      const inNext = nextPcs.has(pc) && (!pos || (f >= pos.minFret && f <= pos.maxFret));
       // Next-chord targets only where the hand is: inside the position's fret range (anywhere without a position).
       const isTarget = targets.has(pc) && (!pos || (f >= pos.minFret && f <= pos.maxFret));
       const isExtra = extras.has(pc);
@@ -117,7 +119,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
           : pc === ivPc ? 'octave'
           : arp.has(pc) ? 'arp'
           : 'dim',
-        label: ivPc !== null ? degreeLabel(pc, ivPc) : kind === 'extra' ? degreeLabel(pc, scaleRoot) : labelFor(pc, a),
+        label: ivPc !== null ? degreeLabel(pc, ivPc) : kind === 'extra' ? degreeLabel(pc, scaleRoot) : labelFor(pc, a, inCur ? spelled : undefined),
       });
     }
   }
