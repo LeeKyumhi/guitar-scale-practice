@@ -39,7 +39,7 @@ export const SCALE_SHORT: Record<ScaleType, string> = {
   majorPentatonic: '메이저 펜타',
   blues: '블루스',
   major: '메이저',
-  naturalMinor: '에올리안',
+  naturalMinor: '내추럴 마이너',
   dorian: '도리안',
   phrygian: '프리지안',
   lydian: '리디안',

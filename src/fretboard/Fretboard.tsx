@@ -9,6 +9,8 @@ const PAD_L = 28;
 const PAD_R = 8;
 const STRING_NAMES = ['e', 'B', 'G', 'D', 'A', 'E'];
 const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
+/** String gauges (px at viewBox scale), high e → low E; the lower three are wound. */
+const GAUGE = [1.1, 1.5, 2.0, 2.6, 3.2, 3.8];
 
 type Geo = {
   start: number;
@@ -54,29 +56,49 @@ export const COLORS = {
   root: '#ff7a59',
   chord: '#ffcf5c',
   next: '#4fd1ff',
-  scale: '#2a303c',
-  scaleText: '#8a92a3',
-  board: '#171a21',
+  scale: '#2f3747',
+  scaleText: '#a7afbf',
+  board: '#2a1a11',
 };
+
+/** Deterministic wood grain: gentle horizontal waves across the board. */
+function grainPaths(x0: number, x1: number, y0: number, y1: number): string[] {
+  const out: string[] = [];
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const y = y0 + ((i + 0.5) / n) * (y1 - y0);
+    const amp = 1.2 + ((i * 37) % 7) * 0.35;
+    const len = 180 + ((i * 53) % 5) * 40;
+    let d = `M${x0},${y.toFixed(1)}`;
+    for (let x = x0; x < x1; x += len / 2) {
+      const dir = ((x / (len / 2)) | 0) % 2 ? -1 : 1;
+      d += ` q${len / 4},${(dir * amp).toFixed(1)} ${len / 2},0`;
+    }
+    out.push(d);
+  }
+  return out;
+}
 
 function Note({ m, g }: { m: Marker; g: Geo }) {
   const { R } = g;
   const solid = (m.kind === 'root' || m.kind === 'chord') && !m.outOfScale;
   const color = m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : m.kind === 'next' ? COLORS.next : COLORS.scale;
-  const fill = solid ? color : m.kind === 'scale' ? (m.inPosition ? '#353c4b' : COLORS.scale) : COLORS.board;
-  const textColor = solid ? '#1a1206' : m.kind === 'scale' ? (m.inPosition ? '#d5d9e1' : COLORS.scaleText) : color;
-  const opacity = m.inPosition ? 1 : m.kind === 'scale' ? 0.4 : 0.5;
+  const fill = solid ? color : m.kind === 'scale' ? (m.inPosition ? COLORS.scale : 'rgba(18,20,26,.78)') : 'rgba(18,20,26,.88)';
+  const textColor = solid ? '#1a1206' : m.kind === 'scale' ? (m.inPosition ? '#f1f4f8' : COLORS.scaleText) : color;
+  const opacity = m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
+  const stroke = m.outOfScale ? color : m.kind === 'scale' && m.inPosition ? 'rgba(255,255,255,.16)' : 'none';
   const cx = g.x(m.fret);
   const cy = g.y(m.string);
   return (
-    <g className="fb-note" style={{ opacity }}>
+    <g className={'fb-note' + (solid ? ' solid' : '')} style={{ opacity }}>
       <circle
         cx={cx}
         cy={cy}
         r={R}
-        style={{ fill, stroke: m.outOfScale ? color : 'none' }}
-        strokeWidth={2.5}
+        style={{ fill, stroke }}
+        strokeWidth={m.outOfScale ? 2.5 : 1.2}
         strokeDasharray={m.kind === 'next' ? '4 3' : undefined}
+        filter={solid ? 'url(#fb-shadow)' : undefined}
       />
       {m.nextRing && (
         <circle cx={cx} cy={cy} r={R + 4} fill="none" stroke={COLORS.next} strokeWidth={2.2} strokeDasharray="4 3" />
@@ -103,56 +125,107 @@ function FretboardImpl({
   const inPos = (f: number) => !!position && f >= position.minFret && f <= position.maxFret;
   const boxStart = position ? Math.max(position.minFret, start) : 0;
   const boxEnd = position ? Math.min(position.maxFret, end) : -1;
+  const boardL = PAD_L;
+  const boardR = W - PAD_R;
+  const inlayR = R * 0.3;
   return (
     <svg className="fretboard" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="기타 지판">
-      <rect x={PAD_L} y={TOP} width={W - PAD_L - PAD_R} height={BOT - TOP} rx={8} fill={COLORS.board} />
-      {position && boxEnd >= boxStart && (
-        <rect
-          className="fb-box"
-          x={PAD_L + (boxStart - start) * COL_W}
-          y={TOP}
-          width={(boxEnd - boxStart + 1) * COL_W}
-          height={BOT - TOP}
-          rx={8}
-          fill="#222a3a"
-          stroke="#3b4a66"
-          strokeWidth={1.2}
-        />
-      )}
+      <defs>
+        <linearGradient id="fb-wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b271a" />
+          <stop offset="0.5" stopColor="#2c1c12" />
+          <stop offset="1" stopColor="#21150d" />
+        </linearGradient>
+        <radialGradient id="fb-pearl" cx="0.35" cy="0.35" r="0.75">
+          <stop offset="0" stopColor="#fbf7ee" />
+          <stop offset="0.6" stopColor="#d9d1c0" />
+          <stop offset="1" stopColor="#a9a08e" />
+        </radialGradient>
+        <linearGradient id="fb-bone" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#f3ecd9" />
+          <stop offset="1" stopColor="#cbc0a3" />
+        </linearGradient>
+        <filter id="fb-shadow" x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" floodColor="#000" floodOpacity="0.45" />
+        </filter>
+        <clipPath id="fb-clip">
+          <rect x={boardL} y={TOP} width={boardR - boardL} height={BOT - TOP} rx={6} />
+        </clipPath>
+      </defs>
+
+      <g clipPath="url(#fb-clip)">
+        <rect x={boardL} y={TOP} width={boardR - boardL} height={BOT - TOP} fill="url(#fb-wood)" />
+        {grainPaths(boardL, boardR, TOP, BOT).map((d, i) => (
+          <path key={'g' + i} d={d} fill="none" stroke={i % 3 ? '#1a100a' : '#4a3222'} strokeWidth={i % 4 ? 0.8 : 1.4} opacity={0.35} />
+        ))}
+        {start === 0 && <rect x={boardL} y={TOP} width={line(0) - boardL} height={BOT - TOP} fill="#120c08" opacity={0.55} />}
+        {position && boxEnd >= boxStart && (
+          <rect
+            className="fb-box"
+            x={PAD_L + (boxStart - start) * COL_W}
+            y={TOP}
+            width={(boxEnd - boxStart + 1) * COL_W}
+            height={BOT - TOP}
+            fill="rgba(130,170,255,.13)"
+            stroke="rgba(150,185,255,.6)"
+            strokeWidth={1.5}
+          />
+        )}
+      </g>
+      <rect x={boardL} y={TOP} width={boardR - boardL} height={BOT - TOP} rx={6} fill="none" stroke="rgba(233,222,196,.18)" strokeWidth={1.5} />
+
       {frets.map((f) =>
         INLAYS.includes(f) ? (
-          <circle key={'i' + f} cx={x(f)} cy={padT + 2.5 * ROW} r={R * 0.26} fill="#2c313c" />
+          <circle key={'i' + f} cx={x(f)} cy={padT + 2.5 * ROW} r={inlayR} fill="url(#fb-pearl)" opacity={0.75} />
         ) : f === 12 ? (
-          <g key="i12">
-            <circle cx={x(f)} cy={padT + 1.5 * ROW} r={R * 0.26} fill="#2c313c" />
-            <circle cx={x(f)} cy={padT + 3.5 * ROW} r={R * 0.26} fill="#2c313c" />
+          <g key="i12" opacity={0.75}>
+            <circle cx={x(f)} cy={padT + 1.5 * ROW} r={inlayR} fill="url(#fb-pearl)" />
+            <circle cx={x(f)} cy={padT + 3.5 * ROW} r={inlayR} fill="url(#fb-pearl)" />
           </g>
         ) : null,
       )}
-      {start > 0 && <line x1={PAD_L} y1={TOP} x2={PAD_L} y2={BOT} stroke="#3a3f4b" strokeWidth={1.5} />}
-      {frets.map((f) => (
-        <g key={'f' + f}>
-          <line
-            x1={line(f)}
-            y1={TOP}
-            x2={line(f)}
-            y2={BOT}
-            stroke={f === 0 ? '#c9ccd3' : '#3a3f4b'}
-            strokeWidth={f === 0 ? 5 : 1.5}
-          />
-          <text x={x(f)} y={H - 10} fontSize={15} textAnchor="middle" className="fb-num" fill={inPos(f) ? '#8fb0ff' : '#5d6473'}>
-            {f}
-          </text>
-        </g>
-      ))}
+
+      {frets.map((f) =>
+        f === 0 ? (
+          <rect key="nut" x={line(0) - 4} y={TOP} width={8} height={BOT - TOP} fill="url(#fb-bone)" />
+        ) : (
+          <g key={'f' + f}>
+            <line x1={line(f) + 1.4} y1={TOP} x2={line(f) + 1.4} y2={BOT} stroke="#000" strokeOpacity={0.4} strokeWidth={2} />
+            <line x1={line(f)} y1={TOP} x2={line(f)} y2={BOT} stroke="#b8bec7" strokeWidth={2.6} />
+            <line x1={line(f) - 0.6} y1={TOP} x2={line(f) - 0.6} y2={BOT} stroke="#eef1f4" strokeOpacity={0.55} strokeWidth={0.8} />
+          </g>
+        ),
+      )}
+      {start > 0 && <line x1={PAD_L} y1={TOP} x2={PAD_L} y2={BOT} stroke="#b8bec7" strokeWidth={2} />}
+
       {STRING_NAMES.map((n, s) => (
         <g key={'s' + s}>
-          <line x1={PAD_L} y1={y(s)} x2={W - PAD_R} y2={y(s)} stroke="#7d8391" strokeWidth={0.8 + s * 0.35} opacity={0.8} />
-          <text x={11} y={y(s) + 5} fontSize={14} textAnchor="middle" className="fb-num" fill="#5d6473">
+          <line x1={PAD_L} y1={y(s) + GAUGE[s] * 0.7} x2={W - PAD_R} y2={y(s) + GAUGE[s] * 0.7} stroke="#000" strokeOpacity={0.45} strokeWidth={GAUGE[s]} />
+          <line x1={PAD_L} y1={y(s)} x2={W - PAD_R} y2={y(s)} stroke={s >= 3 ? '#c8b38c' : '#dfe3e8'} strokeWidth={GAUGE[s]} />
+          {s >= 3 && (
+            <line x1={PAD_L} y1={y(s)} x2={W - PAD_R} y2={y(s)} stroke="#6b5a3e" strokeWidth={GAUGE[s]} strokeDasharray="0.9 1.3" opacity={0.6} />
+          )}
+          <text x={11} y={y(s) + 5} fontSize={14} textAnchor="middle" className="fb-num" fill="#6e7686">
             {n}
           </text>
         </g>
       ))}
+
+      {frets.map((f) => (
+        <text
+          key={'n' + f}
+          x={x(f)}
+          y={H - 10}
+          fontSize={15}
+          textAnchor="middle"
+          className="fb-num"
+          fontWeight={inPos(f) || INLAYS.includes(f) || f === 12 ? 700 : 400}
+          fill={inPos(f) ? '#9db8ff' : INLAYS.includes(f) || f === 12 ? '#a3abbb' : '#5d6473'}
+        >
+          {f}
+        </text>
+      ))}
+
       {markers
         .filter((m) => m.fret >= start && m.fret <= end)
         .map((m) => (

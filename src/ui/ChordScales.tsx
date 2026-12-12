@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { chordScaleFor, overrideRoots } from '../music/chordScale';
 import { spellPc, type Pc } from '../music/notes';
 import { SCALE_GROUPS, SCALE_LABELS, SCALE_SHORT, type ScaleType } from '../music/scales';
@@ -11,8 +11,7 @@ export function scaleName(root: Pc, scale: ScaleType, keyTonic: Pc, keyMode: 'ma
 
 /** Top-bar control: does the scale follow the chords, plus the per-chord editor. */
 export function FollowControls() {
-  const { follow, setFollow } = useApp();
-  const [open, setOpen] = useState(false);
+  const { follow, setFollow, chordScalesOpen: open, setChordScalesOpen: setOpen } = useApp();
   return (
     <>
       <label className={'chip' + (follow !== 'key' ? ' on' : '')} title="스케일 따라가기 (C) — 코드가 바뀌면 스케일도 바꿔 보여 줘요">

@@ -17,7 +17,7 @@ import { NowNext } from './ui/NowNext';
 import { HelpOverlay, Toast } from './ui/Overlays';
 import { SongEditor } from './ui/SongEditor';
 import { scaleName } from './ui/ChordScales';
-import { TopBar, ViewControls } from './ui/TopBar';
+import { ScaleDock, TopBar, ViewControls } from './ui/TopBar';
 import { toggleLoop, togglePlay, Transport } from './ui/Transport';
 import './styles/theme.css';
 
@@ -71,6 +71,8 @@ function usePracticeSource(): SlotSource | null {
 export default function App() {
   const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
+  const helpOpen = useApp((s) => s.helpOpen);
+  const chordScalesOpen = useApp((s) => s.chordScalesOpen);
   const source = usePracticeSource();
   usePlayback();
 
@@ -158,7 +160,7 @@ export default function App() {
       '>': () => useApp.getState().nudgeSync(50),
       '?': () => useApp.getState().setHelpOpen(true),
     },
-    !libraryOpen && !useApp.getState().helpOpen && screen === 'practice',
+    !libraryOpen && !helpOpen && !chordScalesOpen && screen === 'practice',
   );
 
   if (screen === 'editor') {
@@ -171,10 +173,10 @@ export default function App() {
 
   return (
     <div className={'app' + (focus ? ' focus' : '')}>
-      {!focus && <TopBar keyLocked={!!song} songChip={<SongChip />} />}
+      {!focus && <TopBar songChip={<SongChip />} />}
       {focus && <div className="focus-hint">집중 모드 · F 또는 Esc로 나가기</div>}
       <main className="practice">
-        <div className="now-row">
+        <div className={'hero' + (song ? '' : ' empty')}>
           <NowNext active={active} />
           {song && (
             <div className="mini-media" hidden={focus}>
@@ -183,11 +185,16 @@ export default function App() {
           )}
         </div>
         {playerError && <p className="err banner">{errorMessage(playerError)}</p>}
-        <Fretboard markers={markers} position={pos} range={range} />
-        <div className="board-foot" hidden={focus}>
-          <Legend playing={!!song} scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true)} />
-          <ViewControls />
-        </div>
+        <section className="board-card">
+          <div hidden={focus}>
+            <ScaleDock keyLocked={!!song} />
+          </div>
+          <Fretboard markers={markers} position={pos} range={range} />
+          <div className="board-foot" hidden={focus}>
+            <Legend playing={!!song} scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true)} />
+            <ViewControls />
+          </div>
+        </section>
         <BarStrip />
       </main>
       <Transport />

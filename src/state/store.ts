@@ -80,6 +80,8 @@ export type AppState = {
   setFocus: (on: boolean) => void;
   helpOpen: boolean;
   setHelpOpen: (open: boolean) => void;
+  chordScalesOpen: boolean;
+  setChordScalesOpen: (open: boolean) => void;
   toast: { msg: string; id: number } | null;
   showToast: (msg: string) => void;
   nudgeSync: (deltaMs: number) => void;
@@ -113,10 +115,10 @@ export const useApp = create<AppState>((set, get) => ({
   toggleLabel: () => set((s) => ({ labelMode: nextLabelMode(s.labelMode) })),
   follow: 'key',
   chordScales: {},
-  setFollow: (follow) => set({ follow }),
+  setFollow: (follow) => set((s) => ({ follow, chordScalesOpen: follow === 'key' ? false : s.chordScalesOpen })),
   cycleFollow: () => {
     const follow = FOLLOWS[(FOLLOWS.indexOf(get().follow) + 1) % FOLLOWS.length];
-    set({ follow });
+    set((s) => ({ follow, chordScalesOpen: follow === 'key' ? false : s.chordScalesOpen }));
     get().showToast('스케일 따라가기: ' + FOLLOW_LABELS[follow]);
   },
   setChordScale: (symbol, choice) =>
@@ -161,7 +163,7 @@ export const useApp = create<AppState>((set, get) => ({
     await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view, system: get().system });
   },
   closeSong: () => {
-    set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {} });
+    set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {}, chordScalesOpen: false });
     void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view, system: get().system });
   },
   startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
@@ -207,6 +209,8 @@ export const useApp = create<AppState>((set, get) => ({
   setFocus: (focus) => set({ focus }),
   helpOpen: false,
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  chordScalesOpen: false,
+  setChordScalesOpen: (chordScalesOpen) => set({ chordScalesOpen }),
   toast: null,
   showToast: (msg) => set({ toast: { msg, id: Date.now() } }),
   nudgeSync: (deltaMs) => {

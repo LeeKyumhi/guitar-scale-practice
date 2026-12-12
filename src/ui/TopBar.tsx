@@ -40,14 +40,28 @@ export function Segmented<T extends string>({
   );
 }
 
-export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocked: boolean }) {
+export function TopBar({ songChip }: { songChip?: ReactNode }) {
+  return (
+    <header className="topbar">
+      <span className="logo">
+        <span className="logo-mark">F</span>Fretline
+      </span>
+      {songChip}
+      <span className="spacer" />
+      <button type="button" className="chip" title="단축키 (?)" onClick={(e) => { useApp.getState().setHelpOpen(true); e.currentTarget.blur(); }}>
+        ⌨︎ 단축키
+      </button>
+    </header>
+  );
+}
+
+/** Scale settings, sitting on top of the fretboard: key · scale/fingering/position · follow. */
+export function ScaleDock({ keyLocked }: { keyLocked: boolean }) {
   const { keyTonic, keyMode, scale, position, setKey, setScale, setPosition, cyclePosition, system, setSystem } = useApp();
   const count = positionCount(system, scale);
   const threeNpsOff = system === '3nps' && effectiveSystem(system, scale) === 'box';
   return (
-    <header className="topbar">
-      <span className="logo">🎸 Fretline</span>
-      {songChip}
+    <div className="dock">
       <label className={'chip' + (keyLocked ? ' locked' : '')} title={keyLocked ? '곡의 키예요. 바꾸려면 곡 편집에서 바꿔 주세요.' : '키'}>
         키
         <select
@@ -76,6 +90,7 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
           <option value="major">major</option>
         </select>
       </label>
+      <span className="dock-sep" />
       <label className="chip">
         스케일
         <select
@@ -128,12 +143,13 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
         </select>
         <button type="button" aria-label="다음 포지션 (→)" onClick={(e) => { cyclePosition(1); blurAfter(e); }}>›</button>
       </span>
-      {keyLocked && <FollowControls />}
-      <span className="spacer" />
-      <button type="button" className="chip" title="단축키 (?)" onClick={(e) => { useApp.getState().setHelpOpen(true); e.currentTarget.blur(); }}>
-        ⌨︎ 단축키
-      </button>
-    </header>
+      {keyLocked && (
+        <>
+          <span className="dock-sep" />
+          <FollowControls />
+        </>
+      )}
+    </div>
   );
 }
 
