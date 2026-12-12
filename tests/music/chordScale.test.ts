@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { chordScaleFor } from '../../src/music/chordScale';
+import { parseChord, type ChordInfo } from '../../src/music/chords';
+
+const chord = (s: string): ChordInfo => {
+  const r = parseChord(s);
+  if ('error' in r) throw new Error(r.error);
+  return r;
+};
+const A = 9, C = 0;
+const mode = (s: string, tonic = A, km: 'major' | 'minor' = 'minor') => chordScaleFor(chord(s), tonic, km, 'mode');
+const penta = (s: string, tonic = A, km: 'major' | 'minor' = 'minor') => chordScaleFor(chord(s), tonic, km, 'penta');
+
+describe('chordScaleFor — modes', () => {
+  it('diatonic chords in A minor get the mode of the key on their root', () => {
+    expect(mode('Am')).toEqual({ root: 9, scale: 'naturalMinor' });
+    expect(mode('Am7')).toEqual({ root: 9, scale: 'naturalMinor' });
+    expect(mode('Dm')).toEqual({ root: 2, scale: 'dorian' });
+    expect(mode('Em')).toEqual({ root: 4, scale: 'phrygian' });
+    expect(mode('F')).toEqual({ root: 5, scale: 'lydian' });
+    expect(mode('Fmaj7')).toEqual({ root: 5, scale: 'lydian' });
+    expect(mode('G')).toEqual({ root: 7, scale: 'mixolydian' });
+    expect(mode('C')).toEqual({ root: 0, scale: 'major' });
+    expect(mode('Bm7b5')).toEqual({ root: 11, scale: 'locrian' });
+  });
+  it('the major V of a minor key gets phrygian dominant', () => {
+    expect(mode('E7')).toEqual({ root: 4, scale: 'phrygianDominant' });
+    expect(mode('E')).toEqual({ root: 4, scale: 'phrygianDominant' });
+  });
+  it('diatonic chords in C major', () => {
+    expect(mode('G7', C, 'major')).toEqual({ root: 7, scale: 'mixolydian' });
+    expect(mode('Dm7', C, 'major')).toEqual({ root: 2, scale: 'dorian' });
+    expect(mode('Am', C, 'major')).toEqual({ root: 9, scale: 'naturalMinor' });
+  });
+  it('non-diatonic chords fall back on their quality', () => {
+    expect(mode('D7', C, 'major')).toEqual({ root: 2, scale: 'mixolydian' });
+    expect(mode('Fm', C, 'major')).toEqual({ root: 5, scale: 'dorian' });
+    expect(mode('CmMaj7', C, 'major')).toEqual({ root: 0, scale: 'melodicMinor' });
+    expect(mode('Bb', C, 'major')).toEqual({ root: 10, scale: 'major' });
+    expect(mode('Dsus4', A, 'minor')).toEqual({ root: 2, scale: 'dorian' }); // D G A is diatonic to A minor
+    expect(mode('Bbsus4', C, 'major')).toEqual({ root: 10, scale: 'mixolydian' });
+    expect(mode('F#m7b5', C, 'major')).toEqual({ root: 6, scale: 'locrian' });
+  });
+  it('a diminished seventh gets the harmonic minor a half step above', () => {
+    expect(mode('G#dim7')).toEqual({ root: 9, scale: 'harmonicMinor' });
+  });
+  it('augmented chords and N.C. keep the key scale (null)', () => {
+    expect(mode('Caug', C, 'major')).toBeNull();
+    expect(mode('N.C.')).toBeNull();
+  });
+});
+
+describe('chordScaleFor — pentatonic', () => {
+  it('minor chords get the minor pentatonic on their root, major and dominant chords the major pentatonic', () => {
+    expect(penta('Am')).toEqual({ root: 9, scale: 'minorPentatonic' });
+    expect(penta('Dm7')).toEqual({ root: 2, scale: 'minorPentatonic' });
+    expect(penta('G7')).toEqual({ root: 7, scale: 'majorPentatonic' });
+    expect(penta('F')).toEqual({ root: 5, scale: 'majorPentatonic' });
+  });
+  it('half-diminished and diminished chords use the minor pentatonic on the ♭3 (no clash with the ♭5)', () => {
+    expect(penta('Bm7b5')).toEqual({ root: 2, scale: 'minorPentatonic' });
+  });
+  it('N.C. and augmented keep the key scale', () => {
+    expect(penta('N.C.')).toBeNull();
+    expect(penta('Caug')).toBeNull();
+  });
+});
