@@ -5,9 +5,9 @@ import { scalePcs, type ScaleType } from './scales';
 export type ScaleChoice = { root: Pc; scale: ScaleType };
 export type FollowLevel = 'penta' | 'mode';
 
-type Quality = 'major' | 'dom' | 'minor' | 'mMaj7' | 'halfDim' | 'dim' | 'dim7' | 'aug' | 'sus';
+export type Quality = 'major' | 'dom' | 'minor' | 'mMaj7' | 'halfDim' | 'dim' | 'dim7' | 'aug' | 'sus';
 
-function quality(rootPc: Pc, pcs: Pc[]): Quality {
+export function chordQuality(rootPc: Pc, pcs: Pc[]): Quality {
   const i = new Set(pcs.map((p) => mod12(p - rootPc)));
   // With a major third present, interval 3 is a #9 (E7#9), not a minor third.
   const M3 = i.has(4), m3 = i.has(3) && !M3, b5 = i.has(6), p5 = i.has(7), s5 = i.has(8), b7 = i.has(10), M7 = i.has(11);
@@ -26,7 +26,7 @@ const MODE_AT: Record<number, ScaleType> = { 0: 'major', 2: 'dorian', 4: 'phrygi
 export function chordScaleFor(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, level: FollowLevel): ScaleChoice | null {
   if (chord.rootPc === null) return null;
   const root = chord.rootPc;
-  const q = quality(root, chord.pcs);
+  const q = chordQuality(root, chord.pcs);
 
   if (level === 'penta') {
     if (q === 'aug') return null;

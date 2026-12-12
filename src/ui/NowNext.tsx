@@ -1,6 +1,47 @@
 import type { ActiveView } from '../music/activeScale';
 import { useApp } from '../state/store';
 import { scaleName } from './ChordScales';
+import type { ChordInfo } from '../music/chords';
+import { spellPc, type KeyMode, type Pc } from '../music/notes';
+import { analyzeChord, chordAnatomy, FN_LABEL, outOfKeyNotes, TAG_LABEL } from '../music/theory';
+
+const INTERVAL_NAME: Record<string, string> = {
+  '1': '근음', '2': '장2도', '♭3': '단3도', '3': '장3도', '4': '완전4도', '♭5': '감5도', '5': '완전5도', '♯5': '증5도',
+  '6': '장6도', '𝄫7': '감7도', '♭7': '단7도', '7': '장7도', '♭9': '단9도', '9': '장9도', '♯9': '증9도',
+  '11': '완전11도', '♯11': '증11도', '♭13': '단13도', '13': '장13도',
+};
+
+/** What the chord is made of and where it sits in the key. */
+function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc; keyMode: KeyMode }) {
+  const an = chordAnatomy(chord, keyTonic, keyMode);
+  const fn = analyzeChord(chord, keyTonic, keyMode);
+  if (!an || !fn) return null;
+  const why = outOfKeyNotes(chord, keyTonic, keyMode);
+  const name = (pc: Pc) => spellPc(pc, keyTonic, keyMode);
+  return (
+    <div className="anatomy">
+      <div className="an-head">
+        <span className={'numeral' + (fn.fn ? ' fn-' + fn.fn : '')}>{fn.numeral}</span>
+        {fn.fn && <span className={'fn-name fn-' + fn.fn}>{FN_LABEL[fn.fn]}</span>}
+        {TAG_LABEL[fn.tag] && <span className="an-tag">{TAG_LABEL[fn.tag]}</span>}
+        <span className="quality">{an.quality}</span>
+      </div>
+      <div className="tones">
+        {an.tones.map((t) => (
+          <span key={t.pc} className={'tone' + (t.inKey ? '' : ' out')} title={INTERVAL_NAME[t.degree] ?? t.degree}>
+            <b>{name(t.pc)}</b>
+            <i>{t.degree}</i>
+          </span>
+        ))}
+      </div>
+      {why.map((w) => (
+        <p key={w.pc} className="why">
+          <b>{name(w.pc)}</b> {w.reason}
+        </p>
+      ))}
+    </div>
+  );
+}
 
 function Beats({ n, on }: { n: number; on: number }) {
   return (
@@ -64,6 +105,7 @@ export function NowNext({ active }: { active?: ActiveView }) {
             {playback.current.symbol}
           </span>
           <Beats n={bpb} on={beat} />
+          <Anatomy chord={playback.current} keyTonic={keyTonic} keyMode={keyMode} />
         </div>
         {active && follow !== 'key' && (
           <span className={'scale-tag' + (active.source === 'custom' ? ' custom' : '')} title={active.source === 'custom' ? '직접 고른 스케일' : '자동으로 고른 스케일'}>

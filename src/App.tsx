@@ -6,6 +6,7 @@ import { usePlayback } from './hooks/usePlayback';
 import { useShortcuts } from './hooks/useShortcuts';
 import { activeView } from './music/activeScale';
 import { neighbourPatterns } from './music/positions';
+import { OPEN_MIDI, spellPc } from './music/notes';
 import { RATES } from './player/types';
 import { useApp } from './state/store';
 import * as db from './storage/db';
@@ -70,8 +71,8 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours } = useApp();
-  const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours, intervalFrom } = useApp();
+  const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError, toggleIntervalFrom } = useApp();
   const helpOpen = useApp((s) => s.helpOpen);
   const chordScalesOpen = useApp((s) => s.chordScalesOpen);
   const source = usePracticeSource();
@@ -112,9 +113,9 @@ export default function App() {
     () =>
       computeMarkers({
         keyTonic, keyMode, scale: active.scale, scaleRoot: active.root, pattern: active.pattern, position, labelMode, current, next, showNext, view,
-        guide, targets, compare: compare === active.scale ? null : compare,
+        guide, targets, compare: compare === active.scale ? null : compare, intervalFrom,
       }),
-    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare],
+    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare, intervalFrom],
   );
   const pos = active.pattern;
   const neighbourBoxes = useMemo(
@@ -154,6 +155,7 @@ export default function App() {
         s.player.seek(s.loop && s.loopOn ? barStartTime(s.loop.startBar, sync) : 0);
       },
       Escape: () => {
+        useApp.getState().toggleIntervalFrom(null);
         useApp.getState().setPendingLoopStart(null);
         useApp.getState().setFocus(false);
       },
@@ -200,7 +202,7 @@ export default function App() {
           <div hidden={focus}>
             <ScaleDock keyLocked={!!song} />
           </div>
-          <Fretboard markers={markers} position={pos} range={range} neighbours={neighbourBoxes} />
+          <Fretboard markers={markers} position={pos} range={range} neighbours={neighbourBoxes} onNoteClick={toggleIntervalFrom} />
           <div className="board-foot" hidden={focus}>
             <Legend
               playing={!!song}
@@ -208,7 +210,13 @@ export default function App() {
               guide={guide}
               compareLabel={compare && compare !== active.scale ? '+ ' + scaleName(active.root, compare, keyTonic, keyMode, true) : undefined}
               neighbours={neighbours}
+              intervalLabel={intervalFrom ? spellPc(OPEN_MIDI[intervalFrom.string] + intervalFrom.fret, keyTonic, keyMode) : undefined}
             />
+            {intervalFrom && (
+              <button type="button" className="chip on" onClick={(e) => { e.currentTarget.blur(); toggleIntervalFrom(null); }} title="Esc">
+                ✕ 인터벌 해제
+              </button>
+            )}
             <ViewControls />
           </div>
         </section>

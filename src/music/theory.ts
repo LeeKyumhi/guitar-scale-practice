@@ -1,0 +1,185 @@
+import type { ChordInfo } from './chords';
+import { chordQuality, type Quality } from './chordScale';
+import { mod12, spellPc, type KeyMode, type Pc } from './notes';
+import { scalePcs } from './scales';
+
+export type HarmonicFn = 'T' | 'S' | 'D';
+export type ChordTag = 'diatonic' | 'harmonicMinor' | 'secondary' | 'borrowed' | 'chromatic';
+export type ChordAnalysis = { numeral: string; fn: HarmonicFn | null; tag: ChordTag; /** Root of the chord a secondary dominant leads to. */ target?: Pc };
+
+export const FN_LABEL: Record<HarmonicFn, string> = { T: '토닉', S: '서브도미넌트', D: '도미넌트' };
+export const TAG_LABEL: Record<ChordTag, string> = {
+  diatonic: '',
+  harmonicMinor: '하모닉 마이너',
+  secondary: '세컨더리 도미넌트',
+  borrowed: '차용 화음',
+  chromatic: '키 밖 코드',
+};
+
+/** Numerals by semitones above the tonic, spelled against the major scale (so minor keys read i · iv · ♭VII · V). */
+const NUM = ['I', '♭II', 'II', '♭III', 'III', 'IV', '♯IV', 'V', '♭VI', 'VI', '♭VII', 'VII'];
+const LOWER: Quality[] = ['minor', 'mMaj7', 'halfDim', 'dim', 'dim7'];
+
+const DIATONIC_FN: Record<KeyMode, Record<number, HarmonicFn>> = {
+  major: { 0: 'T', 4: 'T', 9: 'T', 2: 'S', 5: 'S', 7: 'D', 11: 'D' },
+  minor: { 0: 'T', 3: 'T', 2: 'S', 5: 'S', 8: 'S', 7: 'D', 10: 'D' },
+};
+const BORROWED_FN: Record<KeyMode, Record<number, HarmonicFn>> = {
+  major: { 0: 'T', 3: 'T', 2: 'S', 5: 'S', 8: 'S', 10: 'S', 7: 'D' },
+  minor: { 0: 'T', 4: 'T', 2: 'S', 5: 'S', 9: 'S', 7: 'D', 11: 'D' },
+};
+
+const keyScale = (tonic: Pc, mode: KeyMode) => scalePcs(tonic, mode === 'major' ? 'major' : 'naturalMinor');
+const intervals = (root: Pc, pcs: Pc[]) => {
+  const s = new Set(pcs.map((p) => mod12(p - root)));
+  return (i: number) => s.has(i);
+};
+
+function suffix(q: Quality, has: (i: number) => boolean): string {
+  switch (q) {
+    case 'major':
+      return has(11) ? 'maj7' : has(9) ? '6' : '';
+    case 'dom':
+      return '7';
+    case 'minor':
+      return has(10) ? '7' : has(9) ? '6' : '';
+    case 'mMaj7':
+      return 'maj7';
+    case 'halfDim':
+      return 'ø7';
+    case 'dim':
+      return '°';
+    case 'dim7':
+      return '°7';
+    case 'aug':
+      return '+' + (has(10) ? '7' : '');
+    case 'sus':
+      return has(5) || has(2) ? (has(10) ? '7sus' : 'sus') : '5';
+  }
+}
+
+function numeralOf(semis: number, q: Quality, has: (i: number) => boolean): string {
+  const base = NUM[mod12(semis)];
+  return (LOWER.includes(q) ? base.toLowerCase() : base) + suffix(q, has);
+}
+
+/** The triad the key builds on a scale note: 'minor', 'dim' or 'major'; null when the note is not in the key. */
+function diatonicTriad(pc: Pc, tonic: Pc, mode: KeyMode): 'major' | 'minor' | 'dim' | null {
+  const list = keyScale(tonic, mode);
+  const i = list.indexOf(pc);
+  if (i < 0) return null;
+  const third = mod12(list[(i + 2) % 7] - pc);
+  const fifth = mod12(list[(i + 4) % 7] - pc);
+  return fifth === 6 ? 'dim' : third === 3 ? 'minor' : 'major';
+}
+
+/** Roman numeral, harmonic function and where the chord comes from, relative to the key. */
+export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): ChordAnalysis | null {
+  if (chord.rootPc === null) return null;
+  const root = chord.rootPc;
+  const q = chordQuality(root, chord.pcs);
+  const has = intervals(root, chord.pcs);
+  const d = mod12(root - keyTonic);
+  const numeral = numeralOf(d, q, has);
+  const inSet = (set: Pc[]) => chord.pcs.every((p) => set.includes(p));
+
+  if (inSet(keyScale(keyTonic, keyMode))) return { numeral, fn: DIATONIC_FN[keyMode][d] ?? null, tag: 'diatonic' };
+  if (keyMode === 'minor') {
+    if (d === 7 && (q === 'major' || q === 'dom')) return { numeral, fn: 'D', tag: 'harmonicMinor' };
+    if (d === 11 && (q === 'dim' || q === 'dim7' || q === 'halfDim')) return { numeral, fn: 'D', tag: 'harmonicMinor' };
+  }
+  if (q === 'major' || q === 'dom') {
+    const target = mod12(root + 5);
+    const triad = diatonicTriad(target, keyTonic, keyMode);
+    if (target !== keyTonic && triad && triad !== 'dim') {
+      const t = NUM[mod12(target - keyTonic)];
+      return { numeral: numeral.replace(NUM[d], 'V') + '/' + (triad === 'minor' ? t.toLowerCase() : t), fn: 'D', tag: 'secondary', target };
+    }
+  }
+  if (inSet(keyScale(keyTonic, keyMode === 'major' ? 'minor' : 'major'))) return { numeral, fn: BORROWED_FN[keyMode][d] ?? null, tag: 'borrowed' };
+  return { numeral, fn: null, tag: 'chromatic' };
+}
+
+const RANK: Record<string, number> = {
+  '1': 0, '2': 1, '♭3': 1, '3': 1, '4': 1, '♭5': 2, '5': 2, '♯5': 2, '6': 3, '𝄫7': 3, '♭7': 3, '7': 3,
+  '♭9': 4, '9': 4, '♯9': 4, '11': 5, '♯11': 5, '♭13': 6, '13': 6,
+};
+
+function degreeName(i: number, has: (i: number) => boolean, q: Quality): string {
+  const third = has(3) || has(4);
+  switch (i) {
+    case 0: return '1';
+    case 1: return '♭9';
+    case 2: return third ? '9' : '2';
+    case 3: return has(4) ? '♯9' : '♭3';
+    case 4: return '3';
+    case 5: return third ? '11' : '4';
+    case 6: return has(7) ? '♯11' : '♭5';
+    case 7: return '5';
+    case 8: return has(7) ? '♭13' : '♯5';
+    case 9: return q === 'dim7' ? '𝄫7' : has(10) || has(11) ? '13' : '6';
+    case 10: return '♭7';
+    default: return '7';
+  }
+}
+
+function qualityName(q: Quality, has: (i: number) => boolean): string {
+  switch (q) {
+    case 'major': return has(11) ? '메이저 7' : has(9) ? '메이저 6' : '메이저';
+    case 'dom': return '도미넌트 7';
+    case 'minor': return has(10) ? '마이너 7' : has(9) ? '마이너 6' : '마이너';
+    case 'mMaj7': return '마이너 메이저 7';
+    case 'halfDim': return '하프 디미니시드 (m7♭5)';
+    case 'dim': return '디미니시드';
+    case 'dim7': return '디미니시드 7';
+    case 'aug': return has(10) ? '오그먼트 7' : '오그먼트';
+    case 'sus': return has(5) || has(2) ? (has(10) ? '7 서스' : '서스') : '파워 코드';
+  }
+}
+
+export type ChordTone = { pc: Pc; degree: string; inKey: boolean };
+
+/** The chord's notes as degrees of its root (1 ♭3 5 ♭7 …, extensions as 9/11/13), in stacking order. */
+export function chordAnatomy(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): { quality: string; tones: ChordTone[] } | null {
+  if (chord.rootPc === null) return null;
+  const root = chord.rootPc;
+  const q = chordQuality(root, chord.pcs);
+  const has = intervals(root, chord.pcs);
+  const key = new Set(keyScale(keyTonic, keyMode));
+  const tones = chord.pcs
+    .map((pc) => ({ pc, degree: degreeName(mod12(pc - root), has, q), inKey: key.has(pc) }))
+    .sort((a, b) => RANK[a.degree] - RANK[b.degree]);
+  return { quality: qualityName(q, has), tones };
+}
+
+/** Each chord note outside the key, with a one-line reason it is there. */
+export function outOfKeyNotes(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): { pc: Pc; reason: string }[] {
+  if (chord.rootPc === null) return [];
+  const key = new Set(keyScale(keyTonic, keyMode));
+  const a = analyzeChord(chord, keyTonic, keyMode);
+  const name = (p: Pc) => spellPc(p, keyTonic, keyMode);
+  return chord.pcs
+    .filter((pc) => !key.has(pc))
+    .map((pc) => {
+      const d = mod12(pc - keyTonic);
+      let reason = '키 밖의 음 (반음계)';
+      if (a?.tag === 'secondary' && a.target !== undefined && pc === mod12(a.target - 1)) {
+        reason = `이끎음 — 반음 위 ${name(a.target)}로 풀려요 (${a.numeral}, 세컨더리 도미넌트)`;
+      } else if (keyMode === 'minor' && d === 11) {
+        reason = `하모닉 마이너의 7도 — 반음 위 근음 ${name(keyTonic)}로 끌어당기는 이끎음`;
+      } else if (keyMode === 'minor' && d === 9) {
+        reason = '멜로딕 마이너·도리안의 6도';
+      } else if (keyMode === 'minor' && d === 4) {
+        reason = `같은 근음 메이저(${name(keyTonic)} 메이저)에서 빌려 온 장3도`;
+      } else if (keyMode === 'major' && (d === 3 || d === 8 || d === 10)) {
+        reason = `같은 근음 마이너(${name(keyTonic)} 마이너)에서 빌려 온 음`;
+      }
+      return { pc, reason };
+    });
+}
+
+/** 1-3-5-7 stacked from a note, each picked from the available notes (a 6th stands in when there is no 7th). */
+export function arpeggioPcs(root: Pc, available: Set<Pc>): Pc[] {
+  const pick = (opts: number[]) => opts.map((i) => mod12(root + i)).find((p) => available.has(p));
+  return [root, pick([4, 3]), pick([7, 6, 8]), pick([11, 10, 9])].filter((p): p is Pc => p !== undefined);
+}

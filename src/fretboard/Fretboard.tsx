@@ -80,19 +80,26 @@ function grainPaths(x0: number, x1: number, y0: number, y1: number): string[] {
   return out;
 }
 
-function Note({ m, g }: { m: Marker; g: Geo }) {
+function Note({ m, g, onClick }: { m: Marker; g: Geo; onClick?: (c: { string: number; fret: number }) => void }) {
   const { R } = g;
   const solid = (m.kind === 'root' || m.kind === 'chord') && !m.outOfScale;
   const color =
     m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : m.kind === 'next' ? COLORS.next : m.kind === 'extra' ? COLORS.extra : COLORS.scale;
   const fill = solid ? color : m.kind === 'scale' ? (m.inPosition ? COLORS.scale : 'rgba(18,20,26,.78)') : 'rgba(18,20,26,.88)';
   const textColor = solid ? '#1a1206' : m.kind === 'scale' ? (m.inPosition ? '#f1f4f8' : COLORS.scaleText) : color;
-  const opacity = m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
+  const opacity = m.interval === 'dim' ? 0.22 : m.interval === 'arp' || m.interval === 'cell' || m.interval === 'octave' ? 1 : m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
   const stroke = m.outOfScale ? color : m.kind === 'scale' && m.inPosition ? 'rgba(255,255,255,.16)' : 'none';
   const cx = g.x(m.fret);
   const cy = g.y(m.string);
   return (
-    <g className={'fb-note' + (solid ? ' solid' : '')} style={{ opacity }}>
+    <g
+      className={'fb-note' + (solid ? ' solid' : '') + (onClick ? ' clickable' : '')}
+      style={{ opacity }}
+      onClick={onClick ? () => onClick({ string: m.string, fret: m.fret }) : undefined}
+    >
+      {m.interval === 'arp' && <circle cx={cx} cy={cy} r={R + 2.5} fill="none" stroke="#e8ecf4" strokeWidth={1.6} opacity={0.75} />}
+      {m.interval === 'cell' && <circle className="fb-iv-cell" cx={cx} cy={cy} r={R + 5.5} fill="none" stroke="#ffffff" strokeWidth={3.2} />}
+      {m.interval === 'octave' && <circle cx={cx} cy={cy} r={R + 4} fill="none" stroke="#ffffff" strokeWidth={1.8} strokeDasharray="3 2.5" />}
       <circle
         cx={cx}
         cy={cy}
@@ -121,11 +128,13 @@ function FretboardImpl({
   position,
   range = { start: 0, end: MAX_FRET },
   neighbours = [],
+  onNoteClick,
 }: {
   markers: Marker[];
   position: Position | null;
   range?: FretRange;
   neighbours?: Position[];
+  onNoteClick?: (c: { string: number; fret: number }) => void;
 }) {
   const g = geometry(range);
   const { start, end, H, padT, COL_W, ROW, R, TOP, BOT, x, line, y } = g;
@@ -256,7 +265,7 @@ function FretboardImpl({
       {markers
         .filter((m) => m.fret >= start && m.fret <= end)
         .map((m) => (
-          <Note key={m.string + ':' + m.fret} m={m} g={g} />
+          <Note key={m.string + ':' + m.fret} m={m} g={g} onClick={onNoteClick} />
         ))}
     </svg>
   );

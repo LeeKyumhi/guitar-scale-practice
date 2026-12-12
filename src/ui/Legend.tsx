@@ -4,13 +4,25 @@ export function Legend({
   guide,
   compareLabel,
   neighbours,
+  intervalLabel,
 }: {
   playing: boolean;
   scaleLabel?: string;
   guide?: boolean;
   compareLabel?: string;
   neighbours?: boolean;
+  /** Interval mode is on, measured from this note. */
+  intervalLabel?: string;
 }) {
+  if (intervalLabel) {
+    return (
+      <div className="legend">
+        <span className="iv-cell">{intervalLabel} 기준 (라벨 = 이 음에서의 도수)</span>
+        <span className="iv-oct">같은 음 다른 옥타브</span>
+        <span className="iv-arp">{intervalLabel}에서 쌓은 1·3·5·7</span>
+      </div>
+    );
+  }
   return (
     <div className="legend">
       <span style={{ ['--c' as string]: '#ff7a59' }}>{playing ? '코드 근음' : '키 근음'}</span>

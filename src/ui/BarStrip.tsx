@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { barStartTime } from '../timing/timeline';
+import { analyzeChord } from '../music/theory';
 
 const CELLS = 8;
 
 export function BarStrip() {
-  const { song, bars, playback, player, playing, loop, loopOn, pendingLoopStart, duration } = useApp();
+  const { song, bars, playback, player, playing, loop, loopOn, pendingLoopStart, duration, keyTonic, keyMode } = useApp();
   const { setLoop, setLoopOn, setPendingLoopStart } = useApp();
   const [offset, setOffset] = useState(0);
   useEffect(() => {
@@ -21,6 +22,15 @@ export function BarStrip() {
   const cells = Array.from({ length: CELLS }, (_, i) => first + i).filter((b) => b <= lastBar);
 
   const symbolsOf = (b: number) => bars[b % bars.length].slots.map((s) => s.chord.symbol).join(' ');
+  const numeralsOf = (b: number) =>
+    bars[b % bars.length].slots.map((s, i) => {
+      const a = analyzeChord(s.chord, keyTonic, keyMode);
+      return (
+        <i key={i} className={a?.fn ? 'fn-' + a.fn : ''}>
+          {a?.numeral ?? '—'}
+        </i>
+      );
+    });
   const inLoop = (b: number) => !!loop && b >= loop.startBar && b <= loop.endBar;
 
   return (
@@ -60,6 +70,7 @@ export function BarStrip() {
             }}
           >
             <span className="sym">{symbolsOf(b)}</span>
+            <span className="rn">{numeralsOf(b)}</span>
             <small>{b + 1}</small>
             {b === cur && playback?.phase === 'playing' && (
               <span className="ph" style={{ width: `${Math.min(100, playback.progressInBar * 100)}%` }} />

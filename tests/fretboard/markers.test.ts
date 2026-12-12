@@ -131,6 +131,15 @@ describe('nextLabelMode (D key)', () => {
     const dorian = computeMarkers({ ...base, compare: 'dorian' }).filter((m) => m.kind === 'extra');
     expect([...new Set(dorian.map((m) => m.pc))].sort((a, b) => a - b)).toEqual([6, 11]); // F#, B
   });
+  it('interval mode labels every note from the clicked one and marks its arpeggio', () => {
+    const ms = computeMarkers({ ...base, intervalFrom: { string: 5, fret: 5 } }); // A on the low E string
+    expect(at(ms, 5, 8)?.label).toBe('♭3'); // C
+    expect(at(ms, 5, 5)?.interval).toBe('cell');
+    expect(at(ms, 3, 7)?.interval).toBe('octave'); // A on the D string
+    expect(at(ms, 4, 7)?.interval).toBe('arp'); // E on the A string
+    expect(at(ms, 4, 5)?.interval).toBe('dim'); // D on the A string
+    expect(computeMarkers(base).every((m) => m.interval === null)).toBe(true);
+  });
   it('out-of-scale targets stay inside the position range', () => {
     const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), guide: true, targets: true });
     const gs = ms.filter((m) => m.pc === 8); // G#

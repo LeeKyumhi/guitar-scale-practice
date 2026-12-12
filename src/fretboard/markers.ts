@@ -2,9 +2,13 @@ import { guideTones, type ChordInfo } from '../music/chords';
 import { MAX_FRET, OPEN_MIDI, degreeLabel, mod12, spellPc, type KeyMode, type Pc } from '../music/notes';
 import { getPosition, type Position, type PositionNumber } from '../music/positions';
 import { scalePcs, type ScaleType } from '../music/scales';
+import { arpeggioPcs } from '../music/theory';
 
 export type MarkerKind = 'root' | 'chord' | 'scale' | 'next' | 'extra';
 export type LabelMode = 'name' | 'degree' | 'chord';
+/** Interval mode: the clicked cell, the same note elsewhere, its 1-3-5-7, and everything else. */
+export type IntervalRole = 'cell' | 'octave' | 'arp' | 'dim';
+export type Cell = { string: number; fret: number };
 
 /** D key: note names ↔ key degrees (chord-relative mode returns to names). */
 export function nextLabelMode(m: LabelMode): LabelMode {
@@ -25,6 +29,7 @@ export type Marker = {
   guide: boolean;
   /** A guide tone of the next chord, shown shortly before the change in guide mode. */
   target: boolean;
+  interval: IntervalRole | null;
   label: string;
 };
 
@@ -48,6 +53,8 @@ export type MarkerArgs = {
   targets?: boolean;
   /** Overlay the notes of another scale on the same root that the shown scale lacks. */
   compare?: ScaleType | null;
+  /** Interval mode: label every note as a degree of this cell's note and mark the 1-3-5-7 built on it. */
+  intervalFrom?: Cell | null;
 };
 
 function labelFor(pc: Pc, a: MarkerArgs): string {
@@ -66,6 +73,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
   const rootPc = a.current ? a.current.rootPc : scaleRoot;
   const guides = new Set(a.guide && a.current ? guideTones(a.current) : []);
   const targets = new Set(a.guide && a.targets && a.next ? guideTones(a.next) : []);
+  const ivPc = a.intervalFrom ? mod12(OPEN_MIDI[a.intervalFrom.string] + a.intervalFrom.fret) : null;
+  const arp = new Set(ivPc === null ? [] : arpeggioPcs(ivPc, scale));
   const extras = new Set(a.compare ? scalePcs(scaleRoot, a.compare).filter((p) => !scale.has(p)) : []);
 
   const out: Marker[] = [];
@@ -102,7 +111,13 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
         // Rings only inside the chosen shape: that is where the hand is (everywhere when no position is chosen).
         guide: guides.has(pc) && inCur && inPosition,
         target: isTarget && inPosition,
-        label: kind === 'extra' ? degreeLabel(pc, scaleRoot) : labelFor(pc, a),
+        interval:
+          ivPc === null ? null
+          : a.intervalFrom!.string === s && a.intervalFrom!.fret === f ? 'cell'
+          : pc === ivPc ? 'octave'
+          : arp.has(pc) ? 'arp'
+          : 'dim',
+        label: ivPc !== null ? degreeLabel(pc, ivPc) : kind === 'extra' ? degreeLabel(pc, scaleRoot) : labelFor(pc, a),
       });
     }
   }

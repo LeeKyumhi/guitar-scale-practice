@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { nextLabelMode, type LabelMode, type PositionChoice, type ViewMode } from '../fretboard/markers';
+import { nextLabelMode, type Cell, type LabelMode, type PositionChoice, type ViewMode } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
 import type { ChordScaleMap, Follow } from '../music/activeScale';
 import type { ScaleChoice } from '../music/chordScale';
@@ -40,6 +40,10 @@ export type AppState = {
   /** Outline the neighbouring shapes (session only). */
   neighbours: boolean;
   toggleNeighbours: () => void;
+  /** Interval mode: the clicked note every label is measured from (session only). */
+  intervalFrom: Cell | null;
+  /** Click on a note: start interval mode from it, or stop when it is the same note. */
+  toggleIntervalFrom: (c: Cell | null) => void;
   toggleLabel: () => void;
   /** Per song: does the scale follow the chords? */
   follow: Follow;
@@ -134,6 +138,9 @@ export const useApp = create<AppState>((set, get) => ({
     set({ neighbours: on });
     get().showToast(on ? '이웃 포지션 보기 켬' : '이웃 포지션 보기 끔');
   },
+  intervalFrom: null,
+  toggleIntervalFrom: (c) =>
+    set((s) => ({ intervalFrom: !c || (s.intervalFrom && s.intervalFrom.string === c.string && s.intervalFrom.fret === c.fret) ? null : c })),
   system: 'box',
   setSystem: (system) => set((s) => ({ system, position: clampPosition(s.position, positionCount(system, s.scale)) })),
   setLabelMode: (labelMode) => set({ labelMode }),

@@ -237,3 +237,27 @@ p.err { padding-left: 0; }
 .chip.on-extra { border-color: #6c4fa3; color: #dcc6ff; background: #22183a; }
 .fb-target { animation: target-pulse 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes target-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.12); } }
+
+/* theory: anatomy, numerals, interval mode */
+.now-main { min-width: 0; }
+.anatomy { display: flex; flex-direction: column; gap: .3rem; margin-left: .4rem; padding-left: 1rem; border-left: 1px solid var(--line-2); min-width: 0; }
+.an-head { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; }
+.an-head .numeral { font-size: 1.35rem; font-weight: 800; color: var(--text); font-family: Georgia, 'Times New Roman', serif; }
+.an-head .fn-name { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; }
+.an-head .an-tag { font-size: .72rem; color: var(--next); }
+.an-head .quality { font-size: .78rem; color: var(--muted); }
+.fn-T { color: #6fd39b; } .fn-S { color: #8fb0ff; } .fn-D { color: #ff8a6b; }
+.anatomy .tones { display: flex; gap: .3rem; flex-wrap: wrap; }
+.anatomy .tone { display: inline-flex; align-items: baseline; gap: .25rem; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 7px; padding: 1px 7px; font-size: .85rem; cursor: help; }
+.anatomy .tone b { color: var(--text); }
+.anatomy .tone i { font-style: normal; color: var(--chord); font-weight: 700; font-size: .8rem; }
+.anatomy .tone.out { border-style: dashed; border-color: var(--next); }
+.anatomy .tone.out i { color: var(--next); }
+.anatomy .why { margin: 0; font-size: .74rem; color: var(--text-2); line-height: 1.35; }
+.anatomy .why b { color: var(--next); margin-right: .2rem; }
+.barstrip .bar .rn { position: relative; z-index: 1; display: flex; gap: .4rem; font-size: .7rem; font-weight: 700; font-family: Georgia, 'Times New Roman', serif; color: var(--dim); }
+.barstrip .bar .rn i { font-style: normal; }
+.fb-note.clickable { cursor: pointer; }
+.legend span.iv-cell::before { background: transparent; border: 3px solid #fff; width: 6px; height: 6px; }
+.legend span.iv-oct::before { background: transparent; border: 2px dashed #fff; width: 8px; height: 8px; }
+.legend span.iv-arp::before { background: #2f3747; box-shadow: 0 0 0 2px #e8ecf4; }
