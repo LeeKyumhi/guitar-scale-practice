@@ -27,7 +27,8 @@ export function BarStrip() {
       const a = analyzeChord(s.chord, keyTonic, keyMode, chordAfter(bars, b, i, loopOn ? loop : null));
       return (
         <i key={i} className={a?.fn ? 'fn-' + a.fn : ''}>
-          {a ? a.numeral + (a.bass ? '/' + a.bass : '') : '—'}
+          {a ? a.numeral : '—'}
+          {a?.bass && <sub>/{a.bass}</sub>}
         </i>
       );
     });

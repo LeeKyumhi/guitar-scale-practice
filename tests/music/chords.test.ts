@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseChord, guideTones } from '../../src/music/chords';
+import { parseChord, guideTones, sameChord } from '../../src/music/chords';
 
 const pcs = (s: string) => {
   const r = parseChord(s);
@@ -23,11 +23,16 @@ describe('parseChord', () => {
     const r = parseChord('F/G');
     if ('error' in r) throw new Error(r.error);
     expect(r.bass).toBe(7);
-    expect([...r.pcs].sort((a, b) => a - b)).toEqual([0, 5, 7, 9]);
+    expect([...r.pcs].sort((a, b) => a - b)).toEqual([0, 5, 9]); // the chord itself; the bass is reported apart
     const e = parseChord('C/E');
     if ('error' in e) throw new Error(e.error);
     expect(e.bass).toBe(4);
     expect([...e.pcs].sort((a, b) => a - b)).toEqual([0, 4, 7]);
+  });
+  it('a foreign bass makes a different chord for change detection; an inversion does not', () => {
+    const p = (s: string) => { const r = parseChord(s); if ('error' in r) throw new Error(r.error); return r; };
+    expect(sameChord(p('C'), p('C/Bb'))).toBe(false);
+    expect(sameChord(p('C'), p('C/E'))).toBe(true);
   });
   it('keeps the chord notes of slash chords', () => {
     const r = parseChord('G/B');

@@ -39,7 +39,12 @@ export function usePlayback() {
     player.setRate(st.rate);
     st.setPlaying(player.isPlaying());
     const resume = st.song ? st.takeResumeAt(st.song.id) : null;
-    if (resume !== null) player.seek(resume);
+    if (resume !== null) {
+      // A YouTube player starts playing on its first seek; stay paused like the file player.
+      const was = player.isPlaying();
+      player.seek(resume);
+      if (!was) player.pause();
+    }
     const off = player.on('state', () => useApp.getState().setPlaying(player.isPlaying()));
     return off;
   }, [player]);

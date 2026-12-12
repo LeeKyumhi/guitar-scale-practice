@@ -1,5 +1,5 @@
 import { Chord } from '@tonaljs/tonal';
-import type { ChordInfo } from './chords';
+import { foreignBass, soundingPcs, type ChordInfo } from './chords';
 import { chordQuality, diatonicTriad, type Quality } from './chordScale';
 import { mod12, spellPc, type KeyMode, type Pc } from './notes';
 import { scalePcs } from './scales';
@@ -84,10 +84,27 @@ function numeralOf(semis: number, q: Quality, has: (i: number) => boolean, lower
 export function analyzeChord(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, next?: ChordInfo | null): ChordAnalysis | null {
   const a = analyzeCore(chord, keyTonic, keyMode, next);
   if (!a || chord.rootPc === null || chord.bass === undefined || chord.bass === chord.rootPc) return a;
-  const out: ChordAnalysis = { ...a, bass: KEY_DEGREE[mod12(chord.bass - keyTonic)] };
+  const out: ChordAnalysis = { ...a, bass: bassDegree(chord, keyTonic, keyMode) };
   // A foreign bass on the 5th (F/G, Dm7/G) makes the chord work as the dominant.
-  if (!chordSpelling(chord).has(chord.bass) && mod12(chord.bass - keyTonic) === 7) out.fn = 'D';
+  if (foreignBass(chord) !== undefined && mod12(chord.bass - keyTonic) === 7) out.fn = 'D';
   return out;
+}
+
+const LETTERS = 'CDEFGAB';
+const MAJOR_SEMIS = [0, 2, 4, 5, 7, 9, 11];
+
+/** The bass as a key degree, numbered by its written letter (E/G♯ in C → ♯5, not ♭6). */
+function bassDegree(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): string {
+  const semis = mod12(chord.bass! - keyTonic);
+  const m = chord.symbol.match(/\/([A-G])/);
+  const tonicLetter = spellPc(keyTonic, keyTonic, keyMode)[0];
+  if (!m) return KEY_DEGREE[semis];
+  const n = (LETTERS.indexOf(m[1]) - LETTERS.indexOf(tonicLetter) + 7) % 7;
+  let diff = semis - MAJOR_SEMIS[n];
+  if (diff > 6) diff -= 12;
+  if (diff < -6) diff += 12;
+  const acc = diff === 0 ? '' : diff > 0 ? '♯'.repeat(diff) : '♭'.repeat(-diff);
+  return Math.abs(diff) > 2 ? KEY_DEGREE[semis] : acc + (n + 1);
 }
 
 function analyzeCore(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, next?: ChordInfo | null): ChordAnalysis | null {
@@ -221,7 +238,7 @@ export function chordAnatomy(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode): 
   const has = intervals(root, chord.pcs);
   const key = new Set(keyScale(keyTonic, keyMode));
   const spelled = spellingWithBass(chord);
-  const tones = chord.pcs
+  const tones = soundingPcs(chord)
     .map((pc) => ({
       pc,
       name: spelled.get(pc) ?? spellPc(pc, keyTonic, keyMode),
@@ -251,12 +268,12 @@ export function outOfKeyNotes(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, 
   const key = new Set(keyScale(keyTonic, keyMode));
   const a = analyzeChord(chord, keyTonic, keyMode, next);
   const name = (p: Pc) => spellPc(p, keyTonic, keyMode);
-  return chord.pcs
+  return soundingPcs(chord)
     .filter((pc) => !key.has(pc))
     .map((pc) => {
       const d = mod12(pc - keyTonic);
       const deg = degreeName(mod12(pc - root), has, q);
-      let reason = '키 밖의 음 (반음계)';
+      let reason = pc === foreignBass(chord) ? '베이스 진행의 경과음' : '키 밖의 음 (반음계)';
       let rank = 3;
       const sec = a?.tag === 'secondary' && a.target !== undefined ? a.target : null;
       if (sec !== null && pc === mod12(sec - 1)) {

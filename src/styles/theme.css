@@ -294,3 +294,4 @@ p.err { padding-left: 0; }
 /* 1280×800 fits without a scrollbar */
 .practice { gap: .65rem; padding-top: .85rem; }
 .practice { gap: .6rem; padding-top: .7rem; }
+.practice { padding-top: .6rem; }

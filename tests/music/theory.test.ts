@@ -142,6 +142,11 @@ describe('polish', () => {
     expect(a.tones.find((t) => t.pc === 7)).toMatchObject({ bass: true, degree: '9' });
     expect(outOfKeyNotes(c('Am/G#'), 9, 'minor').map((n) => n.pc)).toEqual([8]);
   });
+  it('a slash bass never changes the chord type; its degree follows the written letter', () => {
+    expect(inC('C/Bb')).toMatchObject({ numeral: 'I', bass: '♭7', tag: 'diatonic' });
+    expect(inC('E/G#')?.bass).toBe('♯5');
+    expect(inC('A/C#')?.bass).toBe('♯1');
+  });
   it('Neapolitan and tritone substitute get a function', () => {
     expect(inC('Db')).toMatchObject({ fn: 'S', tag: 'neapolitan' });
     expect(inC('Db7')).toMatchObject({ fn: 'D', tag: 'tritoneSub' });

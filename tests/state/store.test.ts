@@ -44,11 +44,22 @@ describe('store: playback state stays true to the player', () => {
     useApp.getState().toggleGuide();
     expect(useApp.getState().guide).toBe(false);
   });
+  it('guide can always be switched off, even without a song', () => {
+    useApp.getState().closeSong();
+    useApp.setState({ guide: true });
+    useApp.getState().toggleGuide();
+    expect(useApp.getState().guide).toBe(false);
+  });
+  it('a remembered position is dropped when the song closes', () => {
+    useApp.setState({ resumeAt: { songId: 'a', time: 3, src: 'x' } });
+    useApp.getState().closeSong();
+    expect(useApp.getState().resumeAt).toBeNull();
+  });
   it('entering the editor remembers where playback was, to resume there', () => {
     const p = { isPlaying: () => false, getCurrentTime: () => 42.5 } as unknown as MediaPlayer;
     useApp.setState({ player: p });
     useApp.getState().startEditor(useApp.getState().song);
-    expect(useApp.getState().resumeAt).toEqual({ songId: 'a', time: 42.5 });
+    expect(useApp.getState().resumeAt).toMatchObject({ songId: 'a', time: 42.5 });
   });
   it('changing the key mode says when it also changed the scale', () => {
     useApp.setState({ toast: null });
