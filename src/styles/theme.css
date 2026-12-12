@@ -220,7 +220,6 @@ p.err { padding-left: 0; }
 .library .title { font-weight: 600; }
 .library .meta { color: var(--muted); font-size: .78rem; }
 .library .empty { padding: 2rem 1.4rem; color: var(--muted); }
-.legend span.box::before { background: #222a3a; border: 1px solid #3b4a66; border-radius: 3px; }
 
 
 /* per-chord scale sheet */
@@ -229,3 +228,12 @@ p.err { padding-left: 0; }
 .chord-scales li { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; }
 .chord-scales .sym { font-weight: 700; font-size: 17px; }
 .chord-scales select { width: 100%; }
+
+/* guide tones, comparison scale, neighbours */
+.legend span.guide::before { background: transparent; border: 2px solid #fff; width: 8px; height: 8px; }
+.legend span.target::before { background: transparent; border: 3px solid var(--next); width: 7px; height: 7px; }
+.legend span.extra::before { background: transparent; border: 2px dashed #c79bff; width: 8px; height: 8px; }
+.legend span.nbox::before { background: transparent; border: 1.5px dashed #c79bff; border-radius: 3px; }
+.chip.on-extra { border-color: #6c4fa3; color: #dcc6ff; background: #22183a; }
+.fb-target { animation: target-pulse 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes target-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.12); } }

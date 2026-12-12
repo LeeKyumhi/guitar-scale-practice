@@ -97,8 +97,9 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
         outOfScale: !inScale,
         inPosition,
         nextRing: inNext && inScale,
-        guide: guides.has(pc) && inCur,
-        target: isTarget,
+        // Rings only inside the chosen shape: that is where the hand is (everywhere when no position is chosen).
+        guide: guides.has(pc) && inCur && inPosition,
+        target: isTarget && inPosition,
         label: labelFor(pc, a),
       });
     }

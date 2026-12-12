@@ -56,6 +56,7 @@ export const COLORS = {
   root: '#ff7a59',
   chord: '#ffcf5c',
   next: '#4fd1ff',
+  extra: '#c79bff',
   scale: '#2f3747',
   scaleText: '#a7afbf',
   board: '#2a1a11',
@@ -82,7 +83,8 @@ function grainPaths(x0: number, x1: number, y0: number, y1: number): string[] {
 function Note({ m, g }: { m: Marker; g: Geo }) {
   const { R } = g;
   const solid = (m.kind === 'root' || m.kind === 'chord') && !m.outOfScale;
-  const color = m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : m.kind === 'next' ? COLORS.next : COLORS.scale;
+  const color =
+    m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : m.kind === 'next' ? COLORS.next : m.kind === 'extra' ? COLORS.extra : COLORS.scale;
   const fill = solid ? color : m.kind === 'scale' ? (m.inPosition ? COLORS.scale : 'rgba(18,20,26,.78)') : 'rgba(18,20,26,.88)';
   const textColor = solid ? '#1a1206' : m.kind === 'scale' ? (m.inPosition ? '#f1f4f8' : COLORS.scaleText) : color;
   const opacity = m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
@@ -97,10 +99,14 @@ function Note({ m, g }: { m: Marker; g: Geo }) {
         r={R}
         style={{ fill, stroke }}
         strokeWidth={m.outOfScale ? 2.5 : 1.2}
-        strokeDasharray={m.kind === 'next' ? '4 3' : undefined}
+        strokeDasharray={m.kind === 'next' || m.kind === 'extra' ? '4 3' : undefined}
         filter={solid ? 'url(#fb-shadow)' : undefined}
       />
-      {m.nextRing && (
+      {m.guide && <circle cx={cx} cy={cy} r={R + 3.5} fill="none" stroke="#ffffff" strokeWidth={2.6} opacity={0.92} />}
+      {m.target && (
+        <circle className="fb-target" cx={cx} cy={cy} r={R + 6} fill="none" stroke={COLORS.next} strokeWidth={3} />
+      )}
+      {m.nextRing && !m.target && (
         <circle cx={cx} cy={cy} r={R + 4} fill="none" stroke={COLORS.next} strokeWidth={2.2} strokeDasharray="4 3" />
       )}
       <text x={cx} y={cy + R * 0.36} fontSize={R * 0.95} fontWeight={700} textAnchor="middle" style={{ fill: textColor }}>
@@ -114,10 +120,12 @@ function FretboardImpl({
   markers,
   position,
   range = { start: 0, end: MAX_FRET },
+  neighbours = [],
 }: {
   markers: Marker[];
   position: Position | null;
   range?: FretRange;
+  neighbours?: Position[];
 }) {
   const g = geometry(range);
   const { start, end, H, padT, COL_W, ROW, R, TOP, BOT, x, line, y } = g;
@@ -171,6 +179,25 @@ function FretboardImpl({
             strokeWidth={1.5}
           />
         )}
+        {neighbours.map((p, i) => {
+          const s = Math.max(p.minFret, start);
+          const e = Math.min(p.maxFret, end);
+          if (e < s) return null;
+          return (
+            <rect
+              key={'nb' + i}
+              x={PAD_L + (s - start) * COL_W + 3}
+              y={TOP + 3}
+              width={(e - s + 1) * COL_W - 6}
+              height={BOT - TOP - 6}
+              rx={6}
+              fill="none"
+              stroke="rgba(199,155,255,.7)"
+              strokeWidth={1.6}
+              strokeDasharray="7 6"
+            />
+          );
+        })}
       </g>
       <rect x={boardL} y={TOP} width={boardR - boardL} height={BOT - TOP} rx={6} fill="none" stroke="rgba(233,222,196,.18)" strokeWidth={1.5} />
 

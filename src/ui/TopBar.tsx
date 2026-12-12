@@ -57,7 +57,7 @@ export function TopBar({ songChip }: { songChip?: ReactNode }) {
 
 /** Scale settings, sitting on top of the fretboard: key · scale/fingering/position · follow. */
 export function ScaleDock({ keyLocked }: { keyLocked: boolean }) {
-  const { keyTonic, keyMode, scale, position, setKey, setScale, setPosition, cyclePosition, system, setSystem } = useApp();
+  const { keyTonic, keyMode, scale, position, setKey, setScale, setPosition, cyclePosition, system, setSystem, compare, setCompare } = useApp();
   const count = positionCount(system, scale);
   const threeNpsOff = system === '3nps' && effectiveSystem(system, scale) === 'box';
   return (
@@ -143,6 +143,27 @@ export function ScaleDock({ keyLocked }: { keyLocked: boolean }) {
         </select>
         <button type="button" aria-label="다음 포지션 (→)" onClick={(e) => { cyclePosition(1); blurAfter(e); }}>›</button>
       </span>
+      <label className={'chip' + (compare ? ' on-extra' : '')} title="같은 근음의 다른 스케일과 비교: 지금 스케일에 없는 음을 보라색 점선으로 덧그려요">
+        비교
+        <select
+          value={compare ?? ''}
+          onChange={(e) => {
+            setCompare((e.target.value || null) as ScaleType | null);
+            e.currentTarget.blur();
+          }}
+        >
+          <option value="">없음</option>
+          {SCALE_GROUPS.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.types.map((t) => (
+                <option key={t} value={t}>
+                  + {SCALE_LABELS[t]}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       {keyLocked && (
         <>
           <span className="dock-sep" />
@@ -154,9 +175,17 @@ export function ScaleDock({ keyLocked }: { keyLocked: boolean }) {
 }
 
 export function ViewControls() {
-  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus } = useApp();
+  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus, song, guide, toggleGuide, neighbours, toggleNeighbours } = useApp();
   return (
     <span className="view-controls">
+      {song && (
+        <button type="button" className={'chip' + (guide ? ' on' : '')} title="목표음 (T) — 지금 코드의 3·7도 강조, 다음 코드의 3·7도를 2박 전부터 표시" onClick={(e) => { toggleGuide(); e.currentTarget.blur(); }}>
+          ◎ 목표음
+        </button>
+      )}
+      <button type="button" className={'chip' + (neighbours ? ' on' : '')} title="이웃 포지션 (N) — 앞뒤 포지션 범위를 점선으로" onClick={(e) => { toggleNeighbours(); e.currentTarget.blur(); }}>
+        ⇆ 이웃
+      </button>
       <button type="button" className={'chip' + (zoom ? ' on' : '')} title="포지션 확대 (Z)" onClick={(e) => { toggleZoom(); e.currentTarget.blur(); }}>
         {zoom ? '⊖ 전체 지판' : '⊕ 포지션 확대'}
       </button>

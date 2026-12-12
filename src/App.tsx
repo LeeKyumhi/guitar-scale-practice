@@ -5,6 +5,7 @@ import { zoomRange } from './fretboard/zoom';
 import { usePlayback } from './hooks/usePlayback';
 import { useShortcuts } from './hooks/useShortcuts';
 import { activeView } from './music/activeScale';
+import { neighbourPatterns } from './music/positions';
 import { RATES } from './player/types';
 import { useApp } from './state/store';
 import * as db from './storage/db';
@@ -69,7 +70,7 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
   const helpOpen = useApp((s) => s.helpOpen);
   const chordScalesOpen = useApp((s) => s.chordScalesOpen);
@@ -88,6 +89,7 @@ export default function App() {
     }
     void db.getAppPrefs().then((p) => {
       useApp.getState().setSystem(p.system);
+      useApp.getState().setGuide(p.guide);
       setLabelMode(p.labelMode);
       setView(p.view);
       if (p.lastSongId) void openSong(p.lastSongId);
@@ -104,14 +106,21 @@ export default function App() {
     () => activeView({ keyTonic, keyMode, scale, position, follow, chordScales, current, system }),
     [keyTonic, keyMode, scale, position, follow, chordScales, current, system],
   );
+  // Next chord's guide tones appear two beats before the change.
+  const targets = guide && playback?.phase === 'playing' && playback.beatsUntilNext !== null && playback.beatsUntilNext <= 2;
   const markers = useMemo(
     () =>
       computeMarkers({
         keyTonic, keyMode, scale: active.scale, scaleRoot: active.root, pattern: active.pattern, position, labelMode, current, next, showNext, view,
+        guide, targets, compare: compare === active.scale ? null : compare,
       }),
-    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view],
+    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare],
   );
   const pos = active.pattern;
+  const neighbourBoxes = useMemo(
+    () => (neighbours ? neighbourPatterns(active.root, active.scale, system, active.pattern) : []),
+    [neighbours, active, system],
+  );
   const range = useMemo(() => (zoom ? zoomRange(pos) : undefined), [zoom, pos]);
 
   useShortcuts(
@@ -151,6 +160,8 @@ export default function App() {
       z: () => useApp.getState().toggleZoom(),
       f: () => useApp.getState().setFocus(!useApp.getState().focus),
       k: () => useApp.getState().toggleClick(),
+      t: () => useApp.getState().toggleGuide(),
+      n: () => useApp.getState().toggleNeighbours(),
       c: () => {
         if (useApp.getState().song) useApp.getState().cycleFollow();
       },
@@ -189,9 +200,15 @@ export default function App() {
           <div hidden={focus}>
             <ScaleDock keyLocked={!!song} />
           </div>
-          <Fretboard markers={markers} position={pos} range={range} />
+          <Fretboard markers={markers} position={pos} range={range} neighbours={neighbourBoxes} />
           <div className="board-foot" hidden={focus}>
-            <Legend playing={!!song} scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true)} />
+            <Legend
+              playing={!!song}
+              scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true)}
+              guide={guide}
+              compareLabel={compare && compare !== active.scale ? '+ ' + scaleName(active.root, compare, keyTonic, keyMode, true) : undefined}
+              neighbours={neighbours}
+            />
             <ViewControls />
           </div>
         </section>

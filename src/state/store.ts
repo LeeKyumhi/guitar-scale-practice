@@ -30,6 +30,16 @@ export type AppState = {
   setLabelMode: (m: LabelMode) => void;
   system: PositionSystem;
   setSystem: (s: PositionSystem) => void;
+  /** Guide mode: 3rd/7th of the chord ringed, next chord's guide tones shown before the change. */
+  guide: boolean;
+  setGuide: (on: boolean) => void;
+  toggleGuide: () => void;
+  /** Overlay another scale on the same root (session only). */
+  compare: ScaleType | null;
+  setCompare: (s: ScaleType | null) => void;
+  /** Outline the neighbouring shapes (session only). */
+  neighbours: boolean;
+  toggleNeighbours: () => void;
   toggleLabel: () => void;
   /** Per song: does the scale follow the chords? */
   follow: Follow;
@@ -109,6 +119,21 @@ export const useApp = create<AppState>((set, get) => ({
   setPosition: (position) =>
     set((s) => (position <= positionCount(s.system, s.scale) ? { position } : {})),
   cyclePosition: (delta) => set((s) => ({ position: stepPosition(s.position, delta, positionCount(s.system, s.scale)) })),
+  guide: false,
+  setGuide: (guide) => set({ guide }),
+  toggleGuide: () => {
+    const on = !get().guide;
+    set({ guide: on });
+    get().showToast(on ? '목표음 켬 · 3도·7도 강조, 다음 코드 목표음은 2박 전부터' : '목표음 끔');
+  },
+  compare: null,
+  setCompare: (compare) => set({ compare }),
+  neighbours: false,
+  toggleNeighbours: () => {
+    const on = !get().neighbours;
+    set({ neighbours: on });
+    get().showToast(on ? '이웃 포지션 보기 켬' : '이웃 포지션 보기 끔');
+  },
   system: 'box',
   setSystem: (system) => set((s) => ({ system, position: clampPosition(s.position, positionCount(system, s.scale)) })),
   setLabelMode: (labelMode) => set({ labelMode }),
@@ -160,11 +185,11 @@ export const useApp = create<AppState>((set, get) => ({
       screen: 'practice',
       libraryOpen: false,
     });
-    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view, system: get().system });
+    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view, system: get().system, guide: get().guide });
   },
   closeSong: () => {
     set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {}, chordScalesOpen: false });
-    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view, system: get().system });
+    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view, system: get().system, guide: get().guide });
   },
   startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
   leaveEditor: () => set({ editing: null, screen: 'practice' }),
@@ -231,7 +256,7 @@ useApp.subscribe((s, prev) => {
   if (s.song && changed && s.song.id === prev.song?.id) {
     void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop, follow: s.follow, chordScales: s.chordScales });
   }
-  if (s.labelMode !== prev.labelMode || s.view !== prev.view || s.system !== prev.system) {
-    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view, system: s.system });
+  if (s.labelMode !== prev.labelMode || s.view !== prev.view || s.system !== prev.system || s.guide !== prev.guide) {
+    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view, system: s.system, guide: s.guide });
   }
 });

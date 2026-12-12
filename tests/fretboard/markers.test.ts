@@ -118,6 +118,9 @@ describe('nextLabelMode (D key)', () => {
     expect([...targets].sort((a, b) => a - b)).toEqual([2, 8]); // D, G#
     expect(ms.find((m) => m.pc === 8)?.outOfScale).toBe(true);
     expect(computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), guide: true, targets: false }).some((m) => m.target)).toBe(false);
+    expect(ms.filter((m) => m.target).every((m) => m.inPosition)).toBe(true);
+    expect(at(ms, 5, 10)?.target).toBe(false); // D at fret 10: outside position 1
+    expect(computeMarkers({ ...base, position: 0, current: chord('Am'), next: chord('E7'), guide: true, targets: true }).find((m) => m.string === 5 && m.fret === 10)?.target).toBe(true);
   });
   it('a comparison scale adds the notes it has and the shown scale lacks', () => {
     const ms = computeMarkers({ ...base, compare: 'naturalMinor' });
