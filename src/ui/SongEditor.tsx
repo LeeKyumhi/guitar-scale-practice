@@ -303,7 +303,7 @@ export function SongEditor() {
               {analysis.state === 'idle' && '코드 진행, 키, 박자표, BPM, 첫 박을 음원에서 찾아 채워요.'}
               {analysis.state === 'busy' && (source?.kind === 'youtube' ? '유튜브 음원을 받아 분석하고 있어요 (보통 10~60초)' : '분석하고 있어요 (보통 10~40초)')}
               {analysis.state === 'offline' && (
-                <>분석 서버가 꺼져 있어요. 터미널에서 <kbd>{ANALYZER_CMD}</kbd> 를 실행한 뒤 다시 눌러 주세요.</>
+                <>분석 서버에 연결할 수 없어요. 앱을 막 켰다면 몇 초 뒤 다시 눌러 주세요. 계속 안 되면 터미널 로그의 [analyzer] 줄을 확인하거나 <kbd>{ANALYZER_CMD}</kbd> 로 따로 실행해 주세요.</>
               )}
               {(analysis.state === 'done' || analysis.state === 'error') && analysis.msg}
             </span>

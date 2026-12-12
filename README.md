@@ -39,11 +39,7 @@ npm run dev      # http://localhost:5173
 npm run analyzer:setup   # uv, ffmpeg 필요. 모델 저장소 2개를 analyzer/vendor 에 받고 Python 3.11 환경 설치
 ```
 
-쓸 때마다 `npm run dev` 와 별도 터미널에서:
-
-```bash
-npm run analyzer         # http://127.0.0.1:5180 (이 컴퓨터에서만 접근)
-```
+설치돼 있으면 `npm run dev` 가 분석 서버(http://127.0.0.1:5180, 이 컴퓨터에서만 접근)도 함께 켜고, 끌 때 같이 끈다. 터미널에 `[analyzer]` 로그가 보인다. 따로 켜려면 `npm run analyzer`, 자동 실행을 끄려면 `FRETLINE_NO_ANALYZER=1 npm run dev`.
 
 곡 편집 화면의 **✨ 코드·박자 자동 분석**을 누르면 유튜브 링크(yt-dlp로 음원을 받음) 또는 음원 파일을 분석해 칸을 채운다. 저장은 하지 않으니 재생해서 확인하고 고친 뒤 저장한다.
 
