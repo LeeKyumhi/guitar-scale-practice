@@ -1,0 +1,24 @@
+[project]
+name = "fretline-analyzer"
+version = "0.1.0"
+description = "Local chord + beat analysis server for Fretline (BTC-ISMIR19 + beat_this)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "torch>=2.2",
+  "torchaudio>=2.2",
+  "numpy<2.3",
+  "librosa>=0.10",
+  "mir_eval>=0.7",
+  "pyyaml",
+  "einops",
+  "rotary-embedding-torch",
+  "soxr",
+  "fastapi",
+  "uvicorn",
+  "python-multipart",
+  "yt-dlp",
+  "pytest",
+]
+
+[tool.uv]
+package = false

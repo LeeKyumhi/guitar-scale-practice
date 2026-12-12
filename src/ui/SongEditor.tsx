@@ -16,6 +16,8 @@ import { fitTaps, isTapKey } from '../timing/tapTempo';
 import { clickForBeat } from '../timing/nudge';
 import { beatIndexAt, timelineAt, type Sync } from '../timing/timeline';
 import { errorMessage, MediaSlot, type SlotSource } from './MediaSlot';
+import { analyzeTrack, AnalyzerOffline, ANALYZER_CMD } from '../analysis/client';
+import { draftFromAnalysis } from '../analysis/draft';
 
 const TAP_IDLE_MS = 2000;
 
@@ -50,6 +52,32 @@ export function SongEditor() {
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [analysis, setAnalysis] = useState<{ state: 'idle' | 'busy' | 'done' | 'offline' | 'error'; msg?: string }>({ state: 'idle' });
+
+  const runAnalysis = async () => {
+    if (!source || analysis.state === 'busy') return;
+    setAnalysis({ state: 'busy' });
+    try {
+      const raw = await analyzeTrack(source.kind === 'youtube' ? { kind: 'youtube', videoId: source.videoId } : { kind: 'blob', blob: source.blob, fileName: source.fileName });
+      const d = draftFromAnalysis(raw);
+      setText(d.progressionText);
+      setBpm(d.bpm);
+      setT0(d.t0);
+      setBpb(d.beatsPerBar);
+      setKeyTonic(d.keyTonic);
+      setKeyMode(d.keyMode);
+      setSynced(true);
+      setAnalysis({
+        state: 'done',
+        msg: d.drifting
+          ? '채웠어요. 다만 템포가 일정하지 않은 곡이라 뒤로 갈수록 싱크가 밀릴 수 있어요.'
+          : '채웠어요. 재생해서 코드가 맞는지 확인하고, 틀린 곳은 고쳐 주세요.',
+      });
+    } catch (e) {
+      if (e instanceof AnalyzerOffline) setAnalysis({ state: 'offline' });
+      else setAnalysis({ state: 'error', msg: (e as Error).message });
+    }
+  };
   const clock = useRef(new MediaClock());
   const lastBeat = useRef<number | null>(null);
   const lastTapAt = useRef(0);
@@ -150,7 +178,7 @@ export function SongEditor() {
   if (!source) errors.push(kind === 'youtube' ? '유튜브 링크를 확인해 주세요' : '음원 파일을 골라 주세요');
   if (!title.trim()) errors.push('제목을 입력해 주세요');
   if (!(bpm >= 30 && bpm <= 300)) errors.push('BPM은 30~300 사이여야 해요');
-  const canSave = errors.length === 0 && !!bars && !saving;
+  const canSave = errors.length === 0 && !!bars && !saving && analysis.state !== 'busy';
 
   const save = async () => {
     if (!canSave) return;
@@ -265,6 +293,20 @@ export function SongEditor() {
                 <button type="button" className={bpb === 3 ? 'on' : ''} onClick={() => setBpb(3)}>3/4</button>
               </div>
             </div>
+          </div>
+
+          <div className="analyze-box">
+            <button type="button" className="btn" disabled={!source || analysis.state === 'busy'} onClick={() => void runAnalysis()}>
+              {analysis.state === 'busy' ? '분석 중…' : '✨ 코드·박자 자동 분석'}
+            </button>
+            <span className={'analyze-msg' + (analysis.state === 'error' || analysis.state === 'offline' ? ' err' : '')}>
+              {analysis.state === 'idle' && '코드 진행, 키, 박자표, BPM, 첫 박을 음원에서 찾아 채워요.'}
+              {analysis.state === 'busy' && (source?.kind === 'youtube' ? '유튜브 음원을 받아 분석하고 있어요 (보통 10~60초)' : '분석하고 있어요 (보통 10~40초)')}
+              {analysis.state === 'offline' && (
+                <>분석 서버가 꺼져 있어요. 터미널에서 <kbd>{ANALYZER_CMD}</kbd> 를 실행한 뒤 다시 눌러 주세요.</>
+              )}
+              {(analysis.state === 'done' || analysis.state === 'error') && analysis.msg}
+            </span>
           </div>
 
           <div className="field">

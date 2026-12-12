@@ -8,3 +8,7 @@
 ```bash
 ffmpeg -y -f lavfi -i "aevalsrc=0.6*sin(2*PI*if(eq(mod(floor((t-2)/0.5)\,4)\,0)\,1500\,1000)*t)*gte(t\,2)*lt(mod(t-2\,0.5)\,0.03):s=44100:d=60" -ac 1 click-120bpm-2s.wav
 ```
+
+## am-g-f-e7-100bpm-2s.wav
+
+자동 분석 정답 확인용. `Am | G | F | E7` x4, 100 BPM, 4/4, 첫 다운비트 2.000초. `cd analyzer && uv run python make_test_track.py out.wav` 로 생성.
