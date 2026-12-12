@@ -11,7 +11,7 @@ export function Library() {
   const exportAll = async () => {
     let json: string;
     try {
-      json = await packLibrary(await db.listSongs(), db.getBlob);
+      json = await packLibrary(await db.listSongs(), db.getBlob, db.getSongPrefs);
     } catch {
       return showToast('내보내기에 실패했어요');
     }
@@ -34,6 +34,8 @@ export function Library() {
       for (const s of out.songs) {
         if (s.source.kind === 'file') await db.putBlob(s.source.blobKey, out.blobs.get(s.source.blobKey)!);
         await db.saveSong(s);
+        const p = out.prefs.get(s.id);
+        if (p) await db.saveSongPrefs(s.id, p);
         saved++;
       }
     } catch {

@@ -22,6 +22,13 @@ describe('library backup', () => {
     expect(b.type).toBe('audio/mpeg');
     expect([...new Uint8Array(await b.arrayBuffer())]).toEqual([1, 2, 3, 250]);
   });
+  it('round-trips per-song settings (scale, position, loop)', async () => {
+    const prefs = { scale: 'major' as const, position: 3 as const, loop: { startBar: 4, endBar: 7 } };
+    const json = await packLibrary([song('1', 'youtube')], () => Promise.resolve(undefined), (id) => Promise.resolve(id === '1' ? prefs : undefined));
+    const out = unpackLibrary(json);
+    if ('error' in out) throw new Error(out.error);
+    expect(out.prefs.get('1')).toEqual(prefs);
+  });
   it('drops file songs whose audio is missing', async () => {
     const json = await packLibrary([song('3', 'file')], () => Promise.resolve(undefined));
     const out = unpackLibrary(json);

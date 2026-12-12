@@ -3,3 +3,7 @@ dist
 .superpowers/
 .DS_Store
 tsconfig.tsbuildinfo
+analyzer/vendor/
+analyzer/.venv/
+__pycache__/
+*.pyc

@@ -1,9 +1,16 @@
-import type { Song } from '../song/types';
+import type { Song, SongPrefs } from '../song/types';
 
 export const BACKUP_VERSION = 1;
 
 type PackedBlob = { type: string; base64: string };
-type Backup = { app: 'fretline'; version: number; exportedAt: number; songs: Song[]; blobs: Record<string, PackedBlob> };
+type Backup = {
+  app: 'fretline';
+  version: number;
+  exportedAt: number;
+  songs: Song[];
+  blobs: Record<string, PackedBlob>;
+  prefs?: Record<string, SongPrefs>;
+};
 
 async function blobToBase64(b: Blob): Promise<string> {
   const bytes = new Uint8Array(await b.arrayBuffer());
@@ -19,14 +26,23 @@ function base64ToBlob(p: PackedBlob): Blob {
   return new Blob([bytes], { type: p.type });
 }
 
-export async function packLibrary(songs: Song[], getBlob: (key: string) => Promise<Blob | undefined>): Promise<string> {
+export async function packLibrary(
+  songs: Song[],
+  getBlob: (key: string) => Promise<Blob | undefined>,
+  getPrefs: (id: string) => Promise<SongPrefs | undefined> = () => Promise.resolve(undefined),
+): Promise<string> {
   const blobs: Record<string, PackedBlob> = {};
+  const prefs: Record<string, SongPrefs> = {};
+  for (const s of songs) {
+    const p = await getPrefs(s.id);
+    if (p) prefs[s.id] = p;
+  }
   for (const s of songs) {
     if (s.source.kind !== 'file') continue;
     const b = await getBlob(s.source.blobKey);
     if (b) blobs[s.source.blobKey] = { type: b.type, base64: await blobToBase64(b) };
   }
-  const backup: Backup = { app: 'fretline', version: BACKUP_VERSION, exportedAt: Date.now(), songs, blobs };
+  const backup: Backup = { app: 'fretline', version: BACKUP_VERSION, exportedAt: Date.now(), songs, blobs, prefs };
   return JSON.stringify(backup);
 }
 
@@ -42,7 +58,7 @@ function isSong(x: unknown): x is Song {
   );
 }
 
-export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string, Blob>; dropped: number } | { error: string } {
+export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string, Blob>; prefs: Map<string, SongPrefs>; dropped: number } | { error: string } {
   let data: Backup;
   try {
     data = JSON.parse(json);
@@ -59,5 +75,10 @@ export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string,
     blobs.set(s.source.blobKey, base64ToBlob(p));
     return true;
   });
-  return { songs, blobs, dropped: data.songs.length - songs.length };
+  const prefs = new Map<string, SongPrefs>();
+  for (const s of songs) {
+    const p = data.prefs?.[s.id];
+    if (p && typeof p.scale === 'string' && typeof p.position === 'number') prefs.set(s.id, p);
+  }
+  return { songs, blobs, prefs, dropped: data.songs.length - songs.length };
 }
