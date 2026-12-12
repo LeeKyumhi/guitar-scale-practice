@@ -6,6 +6,7 @@ import { usePlayback } from './hooks/usePlayback';
 import { useShortcuts } from './hooks/useShortcuts';
 import { activeView } from './music/activeScale';
 import { neighbourPatterns } from './music/positions';
+import { scalePcs } from './music/scales';
 import { OPEN_MIDI, spellPc } from './music/notes';
 import { RATES } from './player/types';
 import { useApp } from './state/store';
@@ -123,7 +124,10 @@ export default function App() {
     () => (neighbours ? neighbourPatterns(active.root, active.scale, system, active.pattern) : []),
     [neighbours, active, system],
   );
-  const range = useMemo(() => (zoom ? zoomRange(pos) : undefined), [zoom, pos]);
+  // Focus mode zooms to the position too: the board gets as big as the screen allows.
+  const range = useMemo(() => (zoom || focus ? zoomRange(pos) : undefined), [zoom, focus, pos]);
+  // The comparison legend only when the comparison scale actually adds notes.
+  const compareAdds = !!compare && compare !== active.scale && scalePcs(active.root, compare).some((p) => !scalePcs(active.root, active.scale).includes(p));
 
   useShortcuts(
     {
@@ -167,6 +171,7 @@ export default function App() {
       n: () => useApp.getState().toggleNeighbours(),
       c: () => {
         if (useApp.getState().song) useApp.getState().cycleFollow();
+        else useApp.getState().showToast('스케일 따라가기는 곡을 재생할 때 쓰는 기능이에요');
       },
       ',': (e) => useApp.getState().nudgeSync(e.shiftKey ? -50 : -10),
       '.': (e) => useApp.getState().nudgeSync(e.shiftKey ? 50 : 10),
@@ -209,8 +214,8 @@ export default function App() {
               playing={!!song}
               scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true, rootNameFor(active.root, current))}
               guide={guide}
-              compareLabel={compare && compare !== active.scale ? '+ ' + scaleName(active.root, compare, keyTonic, keyMode, true) : undefined}
-              neighbours={neighbours}
+              compareLabel={compareAdds ? '+ ' + scaleName(active.root, compare!, keyTonic, keyMode, true) : undefined}
+              neighbours={neighbours && neighbourBoxes.length > 0}
               intervalLabel={intervalFrom ? spellPc(OPEN_MIDI[intervalFrom.string] + intervalFrom.fret, keyTonic, keyMode) : undefined}
             />
             {intervalFrom && (

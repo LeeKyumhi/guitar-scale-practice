@@ -204,7 +204,7 @@ function FretboardImpl({
               height={BOT - TOP - 6}
               rx={6}
               fill="none"
-              stroke="rgba(199,155,255,.7)"
+              stroke="rgba(226,232,244,.55)"
               strokeWidth={1.6}
               strokeDasharray="7 6"
             />

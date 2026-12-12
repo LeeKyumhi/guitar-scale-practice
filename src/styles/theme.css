@@ -280,3 +280,17 @@ p.err { padding-left: 0; }
 .app.focus .hero-card .cur.xlong { font-size: 2.4rem; }
 /* The follow-mode scale tag sits beside the "지금" label so it never takes a line of the fixed-height card. */
 .hero-card.now .scale-tag { position: absolute; top: .45rem; left: 3.6rem; font-size: .74rem; padding: 1px 8px; z-index: 1; }
+/* polish */
+.an-head .numeral .bass-deg { font-size: .8rem; color: var(--muted); margin-left: 1px; }
+.anatomy .tone.bass { box-shadow: inset 0 -2px 0 var(--muted); }
+.legend span.nbox::before { border-color: rgba(226, 232, 244, .7); }
+.toast { top: 4.3rem; bottom: auto; transform: translate(-50%, -8px); }
+.barstrip .bar small { font-size: .72rem; opacity: .7; }
+.barstrip .bar .rn { font-size: .78rem; }
+.hero-card .lbl { font-size: .72rem; }
+.focus-hint { font-size: .8rem; }
+/* Focus mode zooms to the position; the board takes the height that is left and never runs under the transport. */
+.app.focus .fretboard { max-height: calc(100vh - 290px); margin: 0 auto; }
+/* 1280×800 fits without a scrollbar */
+.practice { gap: .65rem; padding-top: .85rem; }
+.practice { gap: .6rem; padding-top: .7rem; }

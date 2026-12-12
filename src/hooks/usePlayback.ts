@@ -38,6 +38,8 @@ export function usePlayback() {
     const st = useApp.getState();
     player.setRate(st.rate);
     st.setPlaying(player.isPlaying());
+    const resume = st.song ? st.takeResumeAt(st.song.id) : null;
+    if (resume !== null) player.seek(resume);
     const off = player.on('state', () => useApp.getState().setPlaying(player.isPlaying()));
     return off;
   }, [player]);

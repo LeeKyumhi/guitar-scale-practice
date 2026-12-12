@@ -4,7 +4,7 @@ import type { KeyMode, Pc } from '../music/notes';
 import type { ChordScaleMap, Follow } from '../music/activeScale';
 import type { ScaleChoice } from '../music/chordScale';
 import { parseProgression, type Bar } from '../music/progression';
-import { defaultScaleFor, type ScaleType } from '../music/scales';
+import { defaultScaleFor, SCALE_LABELS, type ScaleType } from '../music/scales';
 import { clampPosition, positionCount, stepPosition, type PositionSystem } from '../music/positions';
 import type { MediaPlayer, Rate } from '../player/types';
 import type { LoopSel, Song, SongPrefs } from '../song/types';
@@ -64,6 +64,9 @@ export type AppState = {
   openSong: (id: string, opts?: { reload?: boolean }) => Promise<void>;
   closeSong: () => void;
   startEditor: (song: Song | null) => void;
+  /** Playback position to restore when the practice player comes back after the editor. */
+  resumeAt: { songId: string; time: number } | null;
+  takeResumeAt: (songId: string) => number | null;
   leaveEditor: () => void;
   removeSong: (id: string) => Promise<void>;
 
@@ -115,11 +118,12 @@ export const useApp = create<AppState>((set, get) => ({
   view: 'all',
   setView: (view) => set({ view }),
   cycleView: () => set((s) => ({ view: VIEWS[(VIEWS.indexOf(s.view) + 1) % VIEWS.length] })),
-  setKey: (keyTonic, keyMode) =>
-    set((s) => {
-      const scale = s.keyMode === keyMode ? s.scale : defaultScaleFor(keyMode);
-      return { keyTonic, keyMode, scale, position: clampPosition(s.position, positionCount(s.system, scale)) };
-    }),
+  setKey: (keyTonic, keyMode) => {
+    const s = get();
+    const scale = s.keyMode === keyMode ? s.scale : defaultScaleFor(keyMode);
+    set({ keyTonic, keyMode, scale, position: clampPosition(s.position, positionCount(s.system, scale)) });
+    if (scale !== s.scale) get().showToast('스케일: ' + SCALE_LABELS[scale] + ' (키에 맞춰 바꿈)');
+  },
   setScale: (scale) => set((s) => ({ scale, position: clampPosition(s.position, positionCount(s.system, scale)) })),
   setPosition: (position) =>
     set((s) => (position <= positionCount(s.system, s.scale) ? { position } : {})),
@@ -127,6 +131,7 @@ export const useApp = create<AppState>((set, get) => ({
   guide: false,
   setGuide: (guide) => set({ guide }),
   toggleGuide: () => {
+    if (!get().song) return get().showToast('목표음은 곡을 재생할 때 쓰는 기능이에요');
     const on = !get().guide;
     set({ guide: on });
     get().showToast(on ? '목표음 켬 · 3도·7도 강조, 다음 코드 목표음은 2박 전부터' : '목표음 끔');
@@ -204,7 +209,18 @@ export const useApp = create<AppState>((set, get) => ({
     set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {}, chordScalesOpen: false });
     void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view, system: get().system, guide: get().guide });
   },
-  startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
+  startEditor: (editing) => {
+    const { song, player } = get();
+    // The practice player goes away in the editor; remember where it was so coming back resumes there.
+    set({ editing, screen: 'editor', libraryOpen: false, resumeAt: song && player ? { songId: song.id, time: player.getCurrentTime() } : null });
+  },
+  resumeAt: null,
+  takeResumeAt: (songId) => {
+    const r = get().resumeAt;
+    if (!r) return null;
+    set({ resumeAt: null });
+    return r.songId === songId ? r.time : null;
+  },
   leaveEditor: () => set({ editing: null, screen: 'practice' }),
   removeSong: async (id) => {
     await db.deleteSong(id);

@@ -19,7 +19,17 @@ describe('parseChord', () => {
     const r = parseChord('Am');
     expect('error' in r ? null : r.rootPc).toBe(9);
   });
-  it('ignores the bass of slash chords', () => {
+  it('adds a slash bass that is not a chord tone, and reports it', () => {
+    const r = parseChord('F/G');
+    if ('error' in r) throw new Error(r.error);
+    expect(r.bass).toBe(7);
+    expect([...r.pcs].sort((a, b) => a - b)).toEqual([0, 5, 7, 9]);
+    const e = parseChord('C/E');
+    if ('error' in e) throw new Error(e.error);
+    expect(e.bass).toBe(4);
+    expect([...e.pcs].sort((a, b) => a - b)).toEqual([0, 4, 7]);
+  });
+  it('keeps the chord notes of slash chords', () => {
     const r = parseChord('G/B');
     expect('error' in r ? null : r.rootPc).toBe(7);
     expect(pcs('G/B')).toEqual([2, 7, 11]);

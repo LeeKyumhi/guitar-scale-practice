@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timelineAt, barStartTime, beatIndexAt, type Sync } from '../../src/timing/timeline';
+import { timelineAt, barStartTime, beatIndexAt, chordAfter, type Sync } from '../../src/timing/timeline';
 import { parseProgression, type Bar } from '../../src/music/progression';
 
 const sync: Sync = { bpm: 90, t0: 2.0, beatsPerBar: 4 };
@@ -89,6 +89,19 @@ describe('timelineAt', () => {
     if (s.phase !== 'playing') throw new Error();
     expect(s.beatInBar).toBeCloseTo(2.5);
     expect(s.progressInBar).toBeCloseTo(2.5 / 4);
+  });
+});
+
+describe('chordAfter', () => {
+  const p = bars('Am | Dm G | E7');
+  it('is the next slot, wrapping the progression', () => {
+    expect(chordAfter(p, 0, 0).symbol).toBe('Dm');
+    expect(chordAfter(p, 1, 0).symbol).toBe('G');
+    expect(chordAfter(p, 2, 0).symbol).toBe('Am');
+  });
+  it('wraps to the loop start at the loop end', () => {
+    expect(chordAfter(p, 1, 1, { startBar: 0, endBar: 1 }).symbol).toBe('Am');
+    expect(chordAfter(p, 4, 1, { startBar: 3, endBar: 4 }).symbol).toBe('Am'); // bars 3–4 = Am | Dm G
   });
 });
 

@@ -23,14 +23,21 @@ function Anatomy({ chord, next, keyTonic, keyMode, compact }: { chord: ChordInfo
   return (
     <div className="anatomy">
       <div className="an-head">
-        <span className={'numeral' + (fn.fn ? ' fn-' + fn.fn : '')}>{fn.numeral}</span>
+        <span className={'numeral' + (fn.fn ? ' fn-' + fn.fn : '')}>
+          {fn.numeral}
+          {fn.bass && <small className="bass-deg" title="베이스음(키 기준 도수)">/{fn.bass}</small>}
+        </span>
         {fn.fn && <span className={'fn-name fn-' + fn.fn}>{FN_LABEL[fn.fn]}</span>}
         {TAG_LABEL[fn.tag] && <span className="an-tag">{TAG_LABEL[fn.tag]}</span>}
         <span className="quality">{an.quality}</span>
       </div>
       <div className="tones">
         {an.tones.map((t) => (
-          <span key={t.pc} className={'tone' + (t.inKey ? '' : ' out')} title={INTERVAL_NAME[t.degree] ?? t.degree}>
+          <span
+            key={t.pc}
+            className={'tone' + (t.inKey ? '' : ' out') + (t.bass ? ' bass' : '')}
+            title={(INTERVAL_NAME[t.degree] ?? t.degree) + (t.bass ? ' · 베이스' : '')}
+          >
             <b>{t.name}</b>
             <i>{t.degree}</i>
           </span>

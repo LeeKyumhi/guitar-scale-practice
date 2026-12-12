@@ -2,8 +2,8 @@ import { Chord, Note } from '@tonaljs/tonal';
 import type { Pc } from './notes';
 
 export type ChordInfo =
-  | { symbol: string; rootPc: Pc; pcs: Pc[] }
-  | { symbol: 'N.C.'; rootPc: null; pcs: Pc[] };
+  | { symbol: string; rootPc: Pc; pcs: Pc[]; /** Slash-chord bass (also in pcs). */ bass?: Pc }
+  | { symbol: 'N.C.'; rootPc: null; pcs: Pc[]; bass?: undefined };
 
 export function isNoChord(c: ChordInfo): c is Extract<ChordInfo, { rootPc: null }> {
   return c.rootPc === null;
@@ -25,6 +25,12 @@ export function parseChord(symbol: string): ChordInfo | { error: string } {
   const chord = Chord.get(normalized);
   if (!main || chord.empty || !chord.tonic) return { error: `알 수 없는 코드: ${s}` };
   const pcs = [...new Set(chord.notes.map((n) => Note.chroma(n)!))];
+  if (rest.length === 1) {
+    // The bass is played, so it is one of the chord's notes (F/G sounds G under F A C).
+    const bass = Note.chroma(rest[0].replace(/♯/g, '#').replace(/♭/g, 'b'))!;
+    if (!pcs.includes(bass)) pcs.push(bass);
+    return { symbol: s, rootPc: Note.chroma(chord.tonic)!, pcs, bass };
+  }
   return { symbol: s, rootPc: Note.chroma(chord.tonic)!, pcs };
 }
 
