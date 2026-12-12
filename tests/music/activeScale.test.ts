@@ -52,6 +52,20 @@ describe('activeView', () => {
   });
 });
 
+describe('activeView with 3 notes per string', () => {
+  it('keeps the same 3NPS cells across diatonic chords and uses the chosen pattern for the key', () => {
+    const b = { ...base, scale: 'naturalMinor' as const, system: '3nps' as const, position: 6 as const };
+    const key = activeView(b);
+    expect(key.pattern!.cells).toHaveLength(18);
+    const ref = cellsOf(activeView({ ...b, current: chord('Am') }).pattern);
+    expect(ref).toEqual(cellsOf(key.pattern));
+    for (const s of ['Dm', 'G', 'C', 'F', 'Em']) expect(cellsOf(activeView({ ...b, current: chord(s) }).pattern), s).toEqual(ref);
+  });
+  it('a position beyond 5 falls back inside the range for 5-position scales', () => {
+    expect(activeView({ ...base, position: 7 as const, system: '3nps' as const }).pattern).toEqual(getPosition(9, 'minorPentatonic', 5));
+  });
+});
+
 describe('nearestPattern', () => {
   it('picks the shape whose centre is closest to the anchor, trying the octave above too', () => {
     const p = nearestPattern(9, 'minorPentatonic', 17.5);

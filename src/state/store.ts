@@ -5,6 +5,7 @@ import type { ChordScaleMap, Follow } from '../music/activeScale';
 import type { ScaleChoice } from '../music/chordScale';
 import { parseProgression, type Bar } from '../music/progression';
 import { defaultScaleFor, type ScaleType } from '../music/scales';
+import { clampPosition, positionCount, stepPosition, type PositionSystem } from '../music/positions';
 import type { MediaPlayer, Rate } from '../player/types';
 import type { LoopSel, Song, SongPrefs } from '../song/types';
 import * as db from '../storage/db';
@@ -27,6 +28,8 @@ export type AppState = {
   setPosition: (p: PositionChoice) => void;
   cyclePosition: (delta: 1 | -1) => void;
   setLabelMode: (m: LabelMode) => void;
+  system: PositionSystem;
+  setSystem: (s: PositionSystem) => void;
   toggleLabel: () => void;
   /** Per song: does the scale follow the chords? */
   follow: Follow;
@@ -82,7 +85,6 @@ export type AppState = {
   nudgeSync: (deltaMs: number) => void;
 };
 
-const ORDER: PositionChoice[] = [0, 1, 2, 3, 4, 5];
 const VIEWS: ViewMode[] = ['all', 'position', 'chordTones'];
 const FOLLOWS: Follow[] = ['key', 'penta', 'mode'];
 export const FOLLOW_LABELS: Record<Follow, string> = { key: '키 고정', penta: '코드별 펜타', mode: '코드별 모드' };
@@ -97,11 +99,16 @@ export const useApp = create<AppState>((set, get) => ({
   setView: (view) => set({ view }),
   cycleView: () => set((s) => ({ view: VIEWS[(VIEWS.indexOf(s.view) + 1) % VIEWS.length] })),
   setKey: (keyTonic, keyMode) =>
-    set((s) => ({ keyTonic, keyMode, scale: s.keyMode === keyMode ? s.scale : defaultScaleFor(keyMode) })),
-  setScale: (scale) => set({ scale }),
-  setPosition: (position) => set({ position }),
-  cyclePosition: (delta) =>
-    set((s) => ({ position: ORDER[(ORDER.indexOf(s.position) + delta + ORDER.length) % ORDER.length] })),
+    set((s) => {
+      const scale = s.keyMode === keyMode ? s.scale : defaultScaleFor(keyMode);
+      return { keyTonic, keyMode, scale, position: clampPosition(s.position, positionCount(s.system, scale)) };
+    }),
+  setScale: (scale) => set((s) => ({ scale, position: clampPosition(s.position, positionCount(s.system, scale)) })),
+  setPosition: (position) =>
+    set((s) => (position <= positionCount(s.system, s.scale) ? { position } : {})),
+  cyclePosition: (delta) => set((s) => ({ position: stepPosition(s.position, delta, positionCount(s.system, s.scale)) })),
+  system: 'box',
+  setSystem: (system) => set((s) => ({ system, position: clampPosition(s.position, positionCount(system, s.scale)) })),
   setLabelMode: (labelMode) => set({ labelMode }),
   toggleLabel: () => set((s) => ({ labelMode: nextLabelMode(s.labelMode) })),
   follow: 'key',
@@ -139,7 +146,7 @@ export const useApp = create<AppState>((set, get) => ({
       keyTonic: song.keyTonic,
       keyMode: song.keyMode,
       scale: prefs.scale,
-      position: prefs.position,
+      position: clampPosition(prefs.position, positionCount(get().system, prefs.scale)),
       loop: prefs.loop,
       follow: prefs.follow ?? 'key',
       chordScales: prefs.chordScales ?? {},
@@ -151,11 +158,11 @@ export const useApp = create<AppState>((set, get) => ({
       screen: 'practice',
       libraryOpen: false,
     });
-    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view });
+    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view, system: get().system });
   },
   closeSong: () => {
     set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {} });
-    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view });
+    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view, system: get().system });
   },
   startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
   leaveEditor: () => set({ editing: null, screen: 'practice' }),
@@ -220,7 +227,7 @@ useApp.subscribe((s, prev) => {
   if (s.song && changed && s.song.id === prev.song?.id) {
     void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop, follow: s.follow, chordScales: s.chordScales });
   }
-  if (s.labelMode !== prev.labelMode || s.view !== prev.view) {
-    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view });
+  if (s.labelMode !== prev.labelMode || s.view !== prev.view || s.system !== prev.system) {
+    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view, system: s.system });
   }
 });

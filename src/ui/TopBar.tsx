@@ -3,6 +3,7 @@ import type { PositionChoice } from '../fretboard/markers';
 import { pcName } from '../music/notes';
 import { SCALE_GROUPS, SCALE_LABELS, type ScaleType } from '../music/scales';
 import { FollowControls } from './ChordScales';
+import { effectiveSystem, positionCount, type PositionSystem } from '../music/positions';
 import { useApp } from '../state/store';
 
 const blurAfter = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur();
@@ -40,7 +41,9 @@ export function Segmented<T extends string>({
 }
 
 export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocked: boolean }) {
-  const { keyTonic, keyMode, scale, position, setKey, setScale, setPosition, cyclePosition } = useApp();
+  const { keyTonic, keyMode, scale, position, setKey, setScale, setPosition, cyclePosition, system, setSystem } = useApp();
+  const count = positionCount(system, scale);
+  const threeNpsOff = system === '3nps' && effectiveSystem(system, scale) === 'box';
   return (
     <header className="topbar">
       <span className="logo">🎸 Fretline</span>
@@ -93,6 +96,19 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
           ))}
         </select>
       </label>
+      <label className="chip" title={threeNpsOff ? '펜타토닉·블루스는 줄당 3음 패턴이 없어 5포지션으로 보여 줘요' : '운지: 5포지션(CAGED, 펜타 박스 기반) / 3NPS(줄당 3음 · 7패턴)'}>
+        운지
+        <select
+          value={system}
+          onChange={(e) => {
+            setSystem(e.target.value as PositionSystem);
+            e.currentTarget.blur();
+          }}
+        >
+          <option value="box">5포지션</option>
+          <option value="3nps">3NPS{threeNpsOff ? ' (이 스케일은 5포지션)' : ''}</option>
+        </select>
+      </label>
       <span className="chip pos">
         <button type="button" aria-label="이전 포지션 (←)" onClick={(e) => { cyclePosition(-1); blurAfter(e); }}>‹</button>
         포지션
@@ -103,7 +119,7 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
             e.currentTarget.blur();
           }}
         >
-          {[1, 2, 3, 4, 5].map((n) => (
+          {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
             <option key={n} value={n}>
               {n}
             </option>

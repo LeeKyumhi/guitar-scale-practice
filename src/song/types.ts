@@ -1,6 +1,7 @@
 import type { PositionChoice, LabelMode, ViewMode } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
 import type { ScaleType } from '../music/scales';
+import type { PositionSystem } from '../music/positions';
 import type { ChordScaleMap, Follow } from '../music/activeScale';
 
 export type SongSource = { kind: 'youtube'; videoId: string } | { kind: 'file'; blobKey: string; fileName: string };
@@ -31,4 +32,4 @@ export type SongPrefs = {
   chordScales?: ChordScaleMap;
 };
 
-export type AppPrefs = { lastSongId: string | null; labelMode: LabelMode; view: ViewMode };
+export type AppPrefs = { lastSongId: string | null; labelMode: LabelMode; view: ViewMode; system: PositionSystem };

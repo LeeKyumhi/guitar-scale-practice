@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPosition, type Position } from '../../src/music/positions';
+import { getPosition, getPattern, positionCount, effectiveSystem, clampPosition, stepPosition, type Position } from '../../src/music/positions';
 import { OPEN_MIDI, MAX_FRET } from '../../src/music/notes';
 import { scalePcs, SCALE_TYPES, pentatonicOf, type ScaleType } from '../../src/music/scales';
 
@@ -104,4 +104,46 @@ describe('all keys, scales and positions', () => {
       }
     }
   }
+});
+
+describe('3 notes per string', () => {
+  it('A natural minor pattern 1 starts on A at fret 5 with three notes on every string', () => {
+    expect(fretsByString(getPattern(9, 'naturalMinor', '3nps', 1))).toEqual([[7, 8, 10], [6, 8, 10], [5, 7, 9], [5, 7, 9], [5, 7, 8], [5, 7, 8]]);
+  });
+  it('every 7-note scale has 7 patterns, ascending, 18 notes, all on the neck', () => {
+    for (let root = 0; root < 12; root++) {
+      for (const type of SCALE_TYPES.filter((t) => scalePcs(0, t).length === 7)) {
+        expect(positionCount('3nps', type)).toBe(7);
+        for (let n = 1; n <= 7; n++) {
+          const p = getPattern(root, type, '3nps', n as 1);
+          expect(p.cells).toHaveLength(18);
+          const midis = [...p.cells].sort((a, b) => b.string - a.string || a.fret - b.fret).map((c) => OPEN_MIDI[c.string] + c.fret);
+          for (let i = 1; i < midis.length; i++) expect(midis[i]).toBeGreaterThan(midis[i - 1]);
+          const pcs = new Set(scalePcs(root, type));
+          for (const c of p.cells) {
+            expect(pcs.has(pcOf(c.string, c.fret))).toBe(true);
+            expect(c.fret).toBeGreaterThanOrEqual(0);
+            expect(c.fret).toBeLessThanOrEqual(MAX_FRET);
+          }
+          expect(pcOf(5, Math.min(...p.cells.filter((c) => c.string === 5).map((c) => c.fret)))).toBe(scalePcs(root, type)[n - 1]);
+        }
+      }
+    }
+  });
+  it('pentatonic and blues fall back to the 5 box positions', () => {
+    expect(effectiveSystem('3nps', 'minorPentatonic')).toBe('box');
+    expect(effectiveSystem('3nps', 'blues')).toBe('box');
+    expect(positionCount('3nps', 'blues')).toBe(5);
+    expect(getPattern(9, 'minorPentatonic', '3nps', 1)).toEqual(getPosition(9, 'minorPentatonic', 1));
+    expect(positionCount('box', 'major')).toBe(5);
+  });
+  it('clamps and steps positions within the available count (0 = whole neck)', () => {
+    expect(clampPosition(7, 5)).toBe(5);
+    expect(clampPosition(0, 5)).toBe(0);
+    expect(clampPosition(3, 7)).toBe(3);
+    expect(stepPosition(5, 1, 5)).toBe(0);
+    expect(stepPosition(0, 1, 7)).toBe(1);
+    expect(stepPosition(0, -1, 7)).toBe(7);
+    expect(stepPosition(7, 1, 7)).toBe(0);
+  });
 });

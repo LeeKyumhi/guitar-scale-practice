@@ -3,7 +3,9 @@ import { pentatonicOf, scalePcs, type ScaleType } from './scales';
 
 export type Cell = { string: number; fret: number };
 export type Position = { cells: Cell[]; minFret: number; maxFret: number };
-export type PositionNumber = 1 | 2 | 3 | 4 | 5;
+export type PositionNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** box: the 5 pentatonic-based (CAGED) positions; 3nps: 7 three-notes-per-string patterns (7-note scales only). */
+export type PositionSystem = 'box' | '3nps';
 
 type Note = Cell & { midi: number };
 
@@ -129,6 +131,50 @@ function buildNotes(rootPc: Pc, type: ScaleType, n: PositionNumber): Note[] {
     default:
       return addExtraNotes(pentatonicBox(rootPc, type, n), rootPc, type);
   }
+}
+
+function toPosition(notes: Note[]): Position {
+  const cells = notes.map(({ string, fret }) => ({ string, fret }));
+  const frets = cells.map((c) => c.fret);
+  return { cells, minFret: Math.min(...frets), maxFret: Math.max(...frets) };
+}
+
+function threeNps(rootPc: Pc, type: ScaleType, n: PositionNumber): Note[] {
+  const ordered = scalePcs(rootPc, type);
+  const pcs = new Set(ordered);
+  const notes: Note[] = [];
+  let midi = OPEN_MIDI[LOW_E] + mod12(ordered[n - 1] - OPEN_MIDI[LOW_E]);
+  for (let s = LOW_E; s >= 0; s--) {
+    for (let i = 0; i < 3; i++) {
+      if (s !== LOW_E || i > 0) midi = nextScaleMidi(midi, pcs);
+      notes.push({ string: s, fret: midi - OPEN_MIDI[s], midi });
+    }
+  }
+  if (notes.some((c) => c.fret < 0)) for (const c of notes) c.fret += 12;
+  return notes;
+}
+
+export function effectiveSystem(system: PositionSystem, type: ScaleType): PositionSystem {
+  return system === '3nps' && scalePcs(0, type).length === 7 ? '3nps' : 'box';
+}
+
+export function positionCount(system: PositionSystem, type: ScaleType): number {
+  return effectiveSystem(system, type) === '3nps' ? 7 : 5;
+}
+
+/** Keeps a position choice (0 = whole neck) inside 0…count. */
+export function clampPosition(p: number, count: number): 0 | PositionNumber {
+  return Math.max(0, Math.min(count, Math.round(p))) as 0 | PositionNumber;
+}
+
+/** ←/→: 1 … count, then 0 (whole neck), wrapping. */
+export function stepPosition(p: number, delta: 1 | -1, count: number): 0 | PositionNumber {
+  return (((clampPosition(p, count) + delta) % (count + 1)) + count + 1) % (count + 1) as 0 | PositionNumber;
+}
+
+export function getPattern(rootPc: Pc, type: ScaleType, system: PositionSystem, n: PositionNumber): Position {
+  if (effectiveSystem(system, type) === '3nps') return toPosition(threeNps(rootPc, type, n));
+  return getPosition(rootPc, type, Math.min(n, 5) as PositionNumber);
 }
 
 export function getPosition(rootPc: Pc, type: ScaleType, n: PositionNumber): Position {

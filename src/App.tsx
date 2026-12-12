@@ -69,7 +69,7 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
   const source = usePracticeSource();
   usePlayback();
@@ -85,6 +85,7 @@ export default function App() {
       return;
     }
     void db.getAppPrefs().then((p) => {
+      useApp.getState().setSystem(p.system);
       setLabelMode(p.labelMode);
       setView(p.view);
       if (p.lastSongId) void openSong(p.lastSongId);
@@ -98,8 +99,8 @@ export default function App() {
 
   // One source of truth for the scale on screen: dots, position box and zoom all use it.
   const active = useMemo(
-    () => activeView({ keyTonic, keyMode, scale, position, follow, chordScales, current }),
-    [keyTonic, keyMode, scale, position, follow, chordScales, current],
+    () => activeView({ keyTonic, keyMode, scale, position, follow, chordScales, current, system }),
+    [keyTonic, keyMode, scale, position, follow, chordScales, current, system],
   );
   const markers = useMemo(
     () =>
@@ -121,6 +122,8 @@ export default function App() {
       '3': () => setPosition(3),
       '4': () => setPosition(4),
       '5': () => setPosition(5),
+      '6': () => setPosition(6),
+      '7': () => setPosition(7),
       d: () => toggleLabel(),
       v: () => cycleView(),
       ' ': () => togglePlay(),
