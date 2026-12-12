@@ -15,13 +15,15 @@ async function alive() {
   }
 }
 
+// Vite re-imports this file on every config restart, so the child and the exit hooks live on
+// globalThis: a restart must neither kill the running analyzer nor spawn a second one.
+const G = (globalThis.__fretlineAnalyzer ??= { child: null, hooked: false });
+const stop = () => {
+  if (G.child && G.child.exitCode === null) G.child.kill('SIGTERM');
+  G.child = null;
+};
+
 export function analyzerPlugin() {
-  let child = null;
-  const stop = () => {
-    if (child && child.exitCode === null) child.kill('SIGTERM');
-    child = null;
-  };
-  let hooked = false;
   return {
     name: 'fretline-analyzer',
     apply: 'serve',
@@ -32,14 +34,19 @@ export function analyzerPlugin() {
         log('설치되지 않음 — 자동 분석을 쓰려면 npm run analyzer:setup 후 다시 실행');
         return;
       }
-      if (await alive()) {
+      // Two quick restarts can overlap here; the flag keeps them from spawning two servers.
+      if (G.child || G.checking) return;
+      G.checking = true;
+      const up = await alive();
+      G.checking = false;
+      if (up || G.child) {
         log('이미 실행 중 (127.0.0.1:5180)');
         return;
       }
-      child = spawn('uv', ['run', 'uvicorn', 'server:app', '--host', '127.0.0.1', '--port', '5180', '--log-level', 'warning'], {
+      const child = (G.child = spawn('uv', ['run', 'uvicorn', 'server:app', '--host', '127.0.0.1', '--port', '5180', '--log-level', 'warning'], {
         cwd: DIR,
         stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      }));
       const relay = (d) =>
         String(d)
           .split(/[\r\n]+/)
@@ -50,20 +57,19 @@ export function analyzerPlugin() {
       child.on('error', (e) => log('시작 실패: ' + e.message + ' (uv가 설치돼 있는지 확인)'));
       child.on('exit', (code) => {
         if (code) log('종료됨 (코드 ' + code + ')');
-        child = null;
+        if (G.child === child) G.child = null;
       });
       log('시작하는 중… (모델 로딩에 몇 초 걸려요)');
       const started = Date.now();
       const wait = setInterval(async () => {
-        if (!child || Date.now() - started > 120000) return clearInterval(wait);
+        if (G.child !== child || Date.now() - started > 120000) return clearInterval(wait);
         if (await alive()) {
           clearInterval(wait);
           log('준비됨 — 곡 편집 화면에서 자동 분석을 쓸 수 있어요');
         }
       }, 1000);
-      server.httpServer?.once('close', stop);
-      if (!hooked) {
-        hooked = true;
+      if (!G.hooked) {
+        G.hooked = true;
         process.once('exit', stop);
         for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
           process.once(sig, () => {
