@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { PositionChoice } from '../fretboard/markers';
 import { pcName } from '../music/notes';
-import { SCALE_LABELS, SCALE_TYPES, type ScaleType } from '../music/scales';
+import { SCALE_GROUPS, SCALE_LABELS, type ScaleType } from '../music/scales';
+import { FollowControls } from './ChordScales';
 import { useApp } from '../state/store';
 
 const blurAfter = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur();
@@ -81,10 +82,14 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
             e.currentTarget.blur();
           }}
         >
-          {SCALE_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {SCALE_LABELS[t]}
-            </option>
+          {SCALE_GROUPS.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.types.map((t) => (
+                <option key={t} value={t}>
+                  {SCALE_LABELS[t]}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
@@ -107,6 +112,7 @@ export function TopBar({ songChip, keyLocked }: { songChip?: ReactNode; keyLocke
         </select>
         <button type="button" aria-label="다음 포지션 (→)" onClick={(e) => { cyclePosition(1); blurAfter(e); }}>›</button>
       </span>
+      {keyLocked && <FollowControls />}
       <span className="spacer" />
       <button type="button" className="chip" title="단축키 (?)" onClick={(e) => { useApp.getState().setHelpOpen(true); e.currentTarget.blur(); }}>
         ⌨︎ 단축키

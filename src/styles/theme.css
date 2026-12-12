@@ -190,3 +190,21 @@ p.err { padding-left: 0; }
 .library .meta { color: var(--muted); font-size: .78rem; }
 .library .empty { padding: 2rem 1.4rem; color: var(--muted); }
 .legend span.box::before { background: #222a3a; border: 1px solid #3b4a66; border-radius: 3px; }
+
+/* scale follow */
+.nownext .scale-tag {
+  font-size: 15px;
+  font-weight: 600;
+  color: #9fe3b4;
+  background: #1d2b23;
+  border: 1px solid #2f4a3a;
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.nownext .scale-tag.custom { color: #ffd88a; background: #2d2618; border-color: #54452a; }
+.chord-scales > p { margin: 0; padding: 0.9rem 1.2rem 0; }
+.chord-scales ul { list-style: none; margin: 0; padding: 0.8rem 1.2rem 1.2rem; display: grid; gap: 8px; }
+.chord-scales li { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; }
+.chord-scales .sym { font-weight: 700; font-size: 17px; }
+.chord-scales select { width: 100%; }

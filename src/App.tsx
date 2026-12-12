@@ -16,6 +16,7 @@ import { errorMessage, MediaSlot, type SlotSource } from './ui/MediaSlot';
 import { NowNext } from './ui/NowNext';
 import { HelpOverlay, Toast } from './ui/Overlays';
 import { SongEditor } from './ui/SongEditor';
+import { scaleName } from './ui/ChordScales';
 import { TopBar, ViewControls } from './ui/TopBar';
 import { toggleLoop, togglePlay, Transport } from './ui/Transport';
 import './styles/theme.css';
@@ -171,7 +172,7 @@ export default function App() {
       {focus && <div className="focus-hint">집중 모드 · F 또는 Esc로 나가기</div>}
       <main className="practice">
         <div className="now-row">
-          <NowNext />
+          <NowNext active={active} />
           {song && (
             <div className="mini-media" hidden={focus}>
               <MediaSlot source={source} onPlayer={setPlayer} onError={setPlayerError} />
@@ -181,7 +182,7 @@ export default function App() {
         {playerError && <p className="err banner">{errorMessage(playerError)}</p>}
         <Fretboard markers={markers} position={pos} range={range} />
         <div className="board-foot" hidden={focus}>
-          <Legend playing={!!song} />
+          <Legend playing={!!song} scaleLabel={scaleName(active.root, active.scale, keyTonic, keyMode, true)} />
           <ViewControls />
         </div>
         <BarStrip />

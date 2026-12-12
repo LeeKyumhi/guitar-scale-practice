@@ -1,7 +1,9 @@
+import type { ActiveView } from '../music/activeScale';
 import { useApp } from '../state/store';
+import { scaleName } from './ChordScales';
 
-export function NowNext() {
-  const { song, playback, bars } = useApp();
+export function NowNext({ active }: { active?: ActiveView }) {
+  const { song, playback, bars, follow, keyTonic, keyMode } = useApp();
   if (!song) {
     return (
       <div className="nownext empty onboarding">
@@ -41,6 +43,11 @@ export function NowNext() {
       <span className={'cur' + (playback.current.rootPc === null ? ' nc' : '')} key={playback.barAbs + playback.current.symbol}>
         {playback.current.symbol}
       </span>
+      {active && follow !== 'key' && (
+        <span className={'scale-tag' + (active.source === 'custom' ? ' custom' : '')} title={active.source === 'custom' ? '직접 고른 스케일' : '자동으로 고른 스케일'}>
+          {scaleName(active.root, active.scale, keyTonic, keyMode, true)}
+        </span>
+      )}
       <span className="beats big">
         {Array.from({ length: bpb }, (_, i) => (
           <i key={i} className={i <= beat ? 'on' : ''} />
