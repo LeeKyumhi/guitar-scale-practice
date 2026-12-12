@@ -17,6 +17,7 @@ function sameState(a: TimelineState | null, b: TimelineState): boolean {
       a.next === b.next &&
       a.showNext === b.showNext &&
       a.beatsUntilNext === b.beatsUntilNext &&
+      a.targetsDue === b.targetsDue &&
       Math.floor(a.beatInBar * 4) === Math.floor(b.beatInBar * 4)
     );
   }

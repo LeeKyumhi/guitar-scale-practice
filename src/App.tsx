@@ -107,7 +107,7 @@ export default function App() {
     [keyTonic, keyMode, scale, position, follow, chordScales, current, system],
   );
   // Next chord's guide tones appear two beats before the change.
-  const targets = guide && playback?.phase === 'playing' && playback.beatsUntilNext !== null && playback.beatsUntilNext <= 2;
+  const targets = guide && playback?.phase === 'playing' && playback.targetsDue;
   const markers = useMemo(
     () =>
       computeMarkers({

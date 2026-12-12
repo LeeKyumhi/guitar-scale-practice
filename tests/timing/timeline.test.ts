@@ -92,6 +92,36 @@ describe('timelineAt', () => {
   });
 });
 
+describe('targetsDue', () => {
+  const BEAT = 60 / 90;
+  const due = (p: Bar[], beat: number, s: Sync = sync) => {
+    const st = timelineAt(s.t0 + beat * BEAT, p, s);
+    if (st.phase !== 'playing') throw new Error('not playing');
+    return st.targetsDue;
+  };
+  it('4-beat chords: the last 2 beats', () => {
+    const p = bars('Am | G');
+    expect(due(p, 1.5)).toBe(false);
+    expect(due(p, 2.5)).toBe(true);
+  });
+  it('2-beat chords: only the last beat', () => {
+    const p = bars('F G | Am');
+    expect(due(p, 0.5)).toBe(false);
+    expect(due(p, 1.5)).toBe(true);
+  });
+  it('3/4, one chord per bar: only the last beat', () => {
+    const s3: Sync = { ...sync, beatsPerBar: 3 };
+    const r = parseProgression('Am | G', 3);
+    if ('errors' in r) throw new Error(r.errors.join());
+    const p = r.bars;
+    expect(due(p, 1.5, s3)).toBe(false);
+    expect(due(p, 2.5, s3)).toBe(true);
+  });
+  it('never when the chord never changes', () => {
+    expect(due(bars('Am | Am'), 3.5)).toBe(false);
+  });
+});
+
 describe('beatsUntilNext', () => {
   const BEAT = 60 / 90;
   it('counts whole beats left before the next different chord (ceil), across repeated chords', () => {

@@ -131,4 +131,21 @@ describe('nextLabelMode (D key)', () => {
     const dorian = computeMarkers({ ...base, compare: 'dorian' }).filter((m) => m.kind === 'extra');
     expect([...new Set(dorian.map((m) => m.pc))].sort((a, b) => a - b)).toEqual([6, 11]); // F#, B
   });
+  it('out-of-scale targets stay inside the position range', () => {
+    const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('E7'), guide: true, targets: true });
+    const gs = ms.filter((m) => m.pc === 8); // G#
+    expect(gs.length).toBeGreaterThan(0);
+    expect(gs.every((m) => m.fret >= 5 && m.fret <= 8)).toBe(true);
+  });
+  it('chord-tones view keeps only in-position targets and drops comparison notes', () => {
+    const ms = computeMarkers({ ...base, view: 'chordTones', current: chord('Am'), next: chord('E7'), guide: true, targets: true, compare: 'naturalMinor' });
+    expect(ms.filter((m) => m.kind === 'scale').every((m) => m.target || m.nextRing)).toBe(true);
+    expect(ms.some((m) => m.kind === 'extra')).toBe(false);
+  });
+  it('comparison notes are labelled as degrees of the shown scale root', () => {
+    const ms = computeMarkers({ ...base, scaleRoot: 2, scale: 'majorPentatonic', compare: 'mixolydian' });
+    const label = (pc: number) => ms.find((m) => m.kind === 'extra' && m.pc === pc)?.label;
+    expect(label(7)).toBe('4'); // G over D
+    expect(label(0)).toBe('♭7'); // C over D
+  });
 });

@@ -75,7 +75,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       const inScale = scale.has(pc);
       const inCur = cur.has(pc);
       const inNext = nextPcs.has(pc);
-      const isTarget = targets.has(pc);
+      // Next-chord targets only where the hand is: inside the position's fret range (anywhere without a position).
+      const isTarget = targets.has(pc) && (!pos || (f >= pos.minFret && f <= pos.maxFret));
       const isExtra = extras.has(pc);
       if (!inScale && !inCur && !inNext && !isTarget && !isExtra) continue;
 
@@ -87,7 +88,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
 
       const inPosition = !pos || (inScale ? posCells.has(s + ':' + f) : f >= pos.minFret && f <= pos.maxFret);
       if (a.view === 'position' && !inPosition) continue;
-      if (a.view === 'chordTones' && a.current && kind === 'scale' && !(inNext && inScale) && !isTarget) continue;
+      if (a.view === 'chordTones' && a.current && kind === 'scale' && !(inNext && inScale) && !(isTarget && inPosition)) continue;
+      if (a.view === 'chordTones' && a.current && kind === 'extra') continue;
 
       out.push({
         string: s,
@@ -100,7 +102,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
         // Rings only inside the chosen shape: that is where the hand is (everywhere when no position is chosen).
         guide: guides.has(pc) && inCur && inPosition,
         target: isTarget && inPosition,
-        label: labelFor(pc, a),
+        label: kind === 'extra' ? degreeLabel(pc, scaleRoot) : labelFor(pc, a),
       });
     }
   }
