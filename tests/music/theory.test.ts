@@ -51,6 +51,50 @@ describe('analyzeChord (roman numerals and function)', () => {
   });
 });
 
+describe('review fixes', () => {
+  const inA = (s: string) => analyzeChord(c(s), 9, 'major');
+  it('blues: dominant I7 and IV7 in a major key are tonic and subdominant, not secondary', () => {
+    expect(inA('A7')).toMatchObject({ numeral: 'I7', fn: 'T', tag: 'blues' });
+    expect(inA('D7')).toMatchObject({ numeral: 'IV7', fn: 'S', tag: 'blues' });
+    expect(inA('E7')).toMatchObject({ numeral: 'V7', fn: 'D' });
+    expect(outOfKeyNotes(c('A7'), 9, 'major')[0].reason).toContain('블루스');
+    expect(outOfKeyNotes(c('D7'), 9, 'major')[0].reason).toContain('블루스');
+  });
+  it('maj7 chords are never secondary dominants; plain triads try borrowed first', () => {
+    expect(inC('Cmaj7#11')?.tag).not.toBe('secondary');
+    expect(inAm('Amaj7')?.tag).not.toBe('secondary');
+    expect(inAm('A')).toMatchObject({ tag: 'borrowed', fn: 'T' });
+    expect(inAm('D')).toMatchObject({ numeral: 'IV', tag: 'borrowed', fn: 'S' });
+    expect(inAm('D7')).toMatchObject({ numeral: 'IV7', tag: 'borrowed', fn: 'S' });
+    expect(inC('E')).toMatchObject({ numeral: 'V/vi', tag: 'secondary' });
+  });
+  it('diminished passing chords lead to the chord a half step above', () => {
+    expect(inC('C#dim7')).toMatchObject({ numeral: 'vii°7/ii', fn: 'D', tag: 'secondary' });
+    expect(inC('D#dim7')).toMatchObject({ numeral: 'vii°7/iii', tag: 'secondary' });
+    expect(inC('Bdim7')).toMatchObject({ numeral: 'vii°7', fn: 'D' });
+    expect(outOfKeyNotes(c('D#dim7'), 0, 'major').find((n) => n.pc === 3)?.reason).toContain('이끎음');
+  });
+  it('altered chord tones get their own reason, never "borrowed"', () => {
+    expect(outOfKeyNotes(c('Caug'), 0, 'major')[0].reason).toContain('♯5');
+    expect(outOfKeyNotes(c('Gaug'), 0, 'major')[0].reason).toContain('♯5');
+    const r = outOfKeyNotes(c('C7#9#11'), 9, 'minor');
+    expect(r.find((n) => n.pc === 6)?.reason).toContain('♯11');
+    expect(r.find((n) => n.pc === 3)?.reason).toContain('♯9');
+    expect(outOfKeyNotes(c('A7'), 0, 'major').find((n) => n.pc !== 1)?.reason ?? '').not.toContain('빌려');
+  });
+  it('spells chord tones from the chord root', () => {
+    const names = (s: string, k: number, m: 'major' | 'minor') => chordAnatomy(c(s), k, m)!.tones.map((t) => t.name);
+    expect(names('Bb', 0, 'major')).toEqual(['B♭', 'D', 'F']);
+    expect(names('Fm', 0, 'major')).toEqual(['F', 'A♭', 'C']);
+    expect(names('Ab', 7, 'major')).toEqual(['A♭', 'C', 'E♭']);
+    expect(names('E7', 9, 'minor')).toEqual(['E', 'G♯', 'B', 'D']);
+  });
+  it('extensions over a seventh read as 9 and 11', () => {
+    expect(chordAnatomy(c('C11'), 0, 'major')!.tones.map((t) => t.degree)).toEqual(['1', '5', '♭7', '9', '11']);
+    expect(chordAnatomy(c('C9sus4'), 0, 'major')!.tones.map((t) => t.degree)).toEqual(['1', '5', '♭7', '9', '11']);
+  });
+});
+
 describe('chordAnatomy', () => {
   const deg = (s: string, k = 9, m: 'major' | 'minor' = 'minor') => chordAnatomy(c(s), k, m)!.tones.map((t) => t.degree);
   it('names chord tones as degrees of the chord root, extensions as 9/11/13', () => {

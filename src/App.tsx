@@ -155,7 +155,7 @@ export default function App() {
         s.player.seek(s.loop && s.loopOn ? barStartTime(s.loop.startBar, sync) : 0);
       },
       Escape: () => {
-        useApp.getState().toggleIntervalFrom(null);
+        if (useApp.getState().intervalFrom) return useApp.getState().toggleIntervalFrom(null);
         useApp.getState().setPendingLoopStart(null);
         useApp.getState().setFocus(false);
       },

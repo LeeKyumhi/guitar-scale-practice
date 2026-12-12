@@ -17,7 +17,7 @@ function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc;
   const fn = analyzeChord(chord, keyTonic, keyMode);
   if (!an || !fn) return null;
   const why = outOfKeyNotes(chord, keyTonic, keyMode);
-  const name = (pc: Pc) => spellPc(pc, keyTonic, keyMode);
+  const name = (pc: Pc) => an.tones.find((t) => t.pc === pc)?.name ?? spellPc(pc, keyTonic, keyMode);
   return (
     <div className="anatomy">
       <div className="an-head">
@@ -29,7 +29,7 @@ function Anatomy({ chord, keyTonic, keyMode }: { chord: ChordInfo; keyTonic: Pc;
       <div className="tones">
         {an.tones.map((t) => (
           <span key={t.pc} className={'tone' + (t.inKey ? '' : ' out')} title={INTERVAL_NAME[t.degree] ?? t.degree}>
-            <b>{name(t.pc)}</b>
+            <b>{t.name}</b>
             <i>{t.degree}</i>
           </span>
         ))}

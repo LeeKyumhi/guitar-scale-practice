@@ -87,7 +87,7 @@ function Note({ m, g, onClick }: { m: Marker; g: Geo; onClick?: (c: { string: nu
     m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : m.kind === 'next' ? COLORS.next : m.kind === 'extra' ? COLORS.extra : COLORS.scale;
   const fill = solid ? color : m.kind === 'scale' ? (m.inPosition ? COLORS.scale : 'rgba(18,20,26,.78)') : 'rgba(18,20,26,.88)';
   const textColor = solid ? '#1a1206' : m.kind === 'scale' ? (m.inPosition ? '#f1f4f8' : COLORS.scaleText) : color;
-  const opacity = m.interval === 'dim' ? 0.22 : m.interval === 'arp' || m.interval === 'cell' || m.interval === 'octave' ? 1 : m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
+  const opacity = m.interval === 'dim' ? (m.kind === 'root' || m.kind === 'chord' ? 0.7 : 0.22) : m.interval === 'arp' || m.interval === 'cell' || m.interval === 'octave' ? 1 : m.inPosition ? 1 : m.kind === 'scale' ? 0.6 : 0.62;
   const stroke = m.outOfScale ? color : m.kind === 'scale' && m.inPosition ? 'rgba(255,255,255,.16)' : 'none';
   const cx = g.x(m.fret);
   const cy = g.y(m.string);
