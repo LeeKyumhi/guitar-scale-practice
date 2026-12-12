@@ -34,12 +34,15 @@ function isSong(x: unknown): x is Song {
   const s = x as Song;
   return (
     !!s && typeof s.id === 'string' && typeof s.title === 'string' && typeof s.progressionText === 'string' &&
-    typeof s.bpm === 'number' && typeof s.t0 === 'number' && typeof s.keyTonic === 'number' &&
-    !!s.source && (s.source.kind === 'youtube' || s.source.kind === 'file')
+    typeof s.bpm === 'number' && s.bpm > 0 && typeof s.t0 === 'number' && typeof s.keyTonic === 'number' &&
+    (s.beatsPerBar === 3 || s.beatsPerBar === 4) && (s.keyMode === 'major' || s.keyMode === 'minor') &&
+    !!s.source &&
+    ((s.source.kind === 'youtube' && typeof s.source.videoId === 'string') ||
+      (s.source.kind === 'file' && typeof s.source.blobKey === 'string'))
   );
 }
 
-export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string, Blob> } | { error: string } {
+export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string, Blob>; dropped: number } | { error: string } {
   let data: Backup;
   try {
     data = JSON.parse(json);
@@ -56,5 +59,5 @@ export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string,
     blobs.set(s.source.blobKey, base64ToBlob(p));
     return true;
   });
-  return { songs, blobs };
+  return { songs, blobs, dropped: data.songs.length - songs.length };
 }

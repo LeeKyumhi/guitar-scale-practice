@@ -78,7 +78,7 @@ button.chip:hover { border-color: #3b4a66; color: #fff; }
 .ob-steps li { counter-increment: s; }
 .ob-steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--chip); border: 1px solid var(--chip-line); margin-right: .35rem; font-size: .7rem; color: #fff; }
 @keyframes pop { from { transform: scale(.94); opacity: .6; } to { transform: none; opacity: 1; } }
-.mini-media { width: 200px; flex-shrink: 0; }
+.mini-media { width: 240px; flex-shrink: 0; }
 .err.banner { background: rgba(255, 122, 89, .08); border: 1px solid rgba(255, 122, 89, .3); border-radius: 8px; padding: .5rem .8rem; }
 
 /* bar strip */

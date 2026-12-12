@@ -188,7 +188,11 @@ export function SongEditor() {
   };
 
   return (
-    <div className="editor">
+    <div
+      className="editor"
+      // A clicked button must not keep focus: Space is play/pause and tap here.
+      onMouseUp={(e) => (e.target as HTMLElement).closest('button')?.blur()}
+    >
       <header className="editor-head">
         <h2>{editing ? '곡 편집' : '새 곡 등록'}</h2>
         <span className="spacer" />

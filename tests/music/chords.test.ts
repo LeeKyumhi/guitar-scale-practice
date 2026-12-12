@@ -37,3 +37,16 @@ describe('parseChord', () => {
     expect('error' in parseChord('C/E')).toBe(false);
   });
 });
+
+describe('parseChord: 6/9 chords', () => {
+  it('reads C6/9 as a sixth-added-ninth chord, not a slash chord', () => {
+    const c = parseChord('C6/9');
+    if ('error' in c) throw new Error(c.error);
+    expect(c.rootPc).toBe(0);
+    expect([...c.pcs].sort((a, b) => a - b)).toEqual([0, 2, 4, 7, 9]);
+  });
+  it('still rejects an invalid bass', () => {
+    expect('error' in parseChord('G/H')).toBe(true);
+    expect('error' in parseChord('Am/')).toBe(true);
+  });
+});

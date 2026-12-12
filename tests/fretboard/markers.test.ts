@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeMarkers, type Marker } from '../../src/fretboard/markers';
+import { computeMarkers, nextLabelMode, type Marker } from '../../src/fretboard/markers';
 import { parseChord, type ChordInfo } from '../../src/music/chords';
 import { OPEN_MIDI, MAX_FRET } from '../../src/music/notes';
 
@@ -85,5 +85,15 @@ describe('computeMarkers', () => {
   it('treats every note as in position when position is 0 (all)', () => {
     const ms = computeMarkers({ ...base, position: 0 });
     expect(ms.every((m) => m.inPosition)).toBe(true);
+  });
+});
+
+describe('nextLabelMode (D key)', () => {
+  it('toggles between note names and key degrees', () => {
+    expect(nextLabelMode('name')).toBe('degree');
+    expect(nextLabelMode('degree')).toBe('name');
+  });
+  it('leaves chord-relative mode back to note names', () => {
+    expect(nextLabelMode('chord')).toBe('name');
   });
 });

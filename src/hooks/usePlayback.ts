@@ -66,6 +66,8 @@ export function usePlayback() {
         player.seek(range.start);
         clock.current.reset(range.start, nowMs);
         t = range.start;
+        // Count the jump as one beat forward so the loop's first downbeat still clicks.
+        lastBeat.current = beatIndexAt(range.start, sync) - 1;
       }
     }
 

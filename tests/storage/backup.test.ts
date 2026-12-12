@@ -27,6 +27,13 @@ describe('library backup', () => {
     const out = unpackLibrary(json);
     if ('error' in out) throw new Error(out.error);
     expect(out.songs).toHaveLength(0);
+    expect(out.dropped).toBe(1);
+  });
+  it('rejects songs with a malformed source or meter', async () => {
+    const bad = (patch: object) => JSON.stringify({ app: 'fretline', version: 1, songs: [{ ...song('9', 'youtube'), ...patch }], blobs: {} });
+    expect('error' in unpackLibrary(bad({ source: { kind: 'youtube' } }))).toBe(true);
+    expect('error' in unpackLibrary(bad({ beatsPerBar: 5 }))).toBe(true);
+    expect('error' in unpackLibrary(bad({ keyMode: 'dorian' }))).toBe(true);
   });
   it('rejects files that are not a Fretline backup', () => {
     expect('error' in unpackLibrary('not json')).toBe(true);

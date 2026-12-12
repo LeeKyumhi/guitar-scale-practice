@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LabelMode, PositionChoice, ViewMode } from '../fretboard/markers';
+import { nextLabelMode, type LabelMode, type PositionChoice, type ViewMode } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
 import { parseProgression, type Bar } from '../music/progression';
 import { defaultScaleFor, type ScaleType } from '../music/scales';
@@ -75,7 +75,6 @@ export type AppState = {
 };
 
 const ORDER: PositionChoice[] = [0, 1, 2, 3, 4, 5];
-const LABELS: LabelMode[] = ['name', 'degree', 'chord'];
 const VIEWS: ViewMode[] = ['all', 'position', 'chordTones'];
 
 export const useApp = create<AppState>((set, get) => ({
@@ -94,7 +93,7 @@ export const useApp = create<AppState>((set, get) => ({
   cyclePosition: (delta) =>
     set((s) => ({ position: ORDER[(ORDER.indexOf(s.position) + delta + ORDER.length) % ORDER.length] })),
   setLabelMode: (labelMode) => set({ labelMode }),
-  toggleLabel: () => set((s) => ({ labelMode: LABELS[(LABELS.indexOf(s.labelMode) + 1) % LABELS.length] })),
+  toggleLabel: () => set((s) => ({ labelMode: nextLabelMode(s.labelMode) })),
 
   screen: 'practice',
   libraryOpen: false,

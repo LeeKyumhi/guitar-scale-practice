@@ -9,7 +9,12 @@ export function Library() {
   const importRef = useRef<HTMLInputElement>(null);
 
   const exportAll = async () => {
-    const json = await packLibrary(await db.listSongs(), db.getBlob);
+    let json: string;
+    try {
+      json = await packLibrary(await db.listSongs(), db.getBlob);
+    } catch {
+      return showToast('내보내기에 실패했어요');
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     a.download = `fretline-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -21,10 +26,23 @@ export function Library() {
   const importFile = async (f: File) => {
     const out = unpackLibrary(await f.text());
     if ('error' in out) return showToast(out.error);
-    for (const [k, b] of out.blobs) await db.putBlob(k, b);
-    for (const s of out.songs) await db.saveSong(s);
+    const existing = new Set(songs.map((s) => s.id));
+    const clash = out.songs.filter((s) => existing.has(s.id)).length;
+    if (clash > 0 && !window.confirm(`이미 있는 곡 ${clash}개를 백업 내용으로 덮어쓸까요?`)) return;
+    let saved = 0;
+    try {
+      for (const s of out.songs) {
+        if (s.source.kind === 'file') await db.putBlob(s.source.blobKey, out.blobs.get(s.source.blobKey)!);
+        await db.saveSong(s);
+        saved++;
+      }
+    } catch {
+      showToast(`저장 공간이 부족하거나 저장에 실패했어요 (${saved}/${out.songs.length}곡 저장됨)`);
+      await refreshSongs();
+      return;
+    }
     await refreshSongs();
-    showToast(`${out.songs.length}곡을 가져왔어요`);
+    showToast(`${saved}곡을 가져왔어요` + (out.dropped ? ` · 음원이 없는 ${out.dropped}곡은 건너뜀` : ''));
   };
 
   useEffect(() => {

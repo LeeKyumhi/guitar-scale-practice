@@ -5,6 +5,11 @@ import { scalePcs, type ScaleType } from '../music/scales';
 
 export type MarkerKind = 'root' | 'chord' | 'scale' | 'next';
 export type LabelMode = 'name' | 'degree' | 'chord';
+
+/** D key: note names ↔ key degrees (chord-relative mode returns to names). */
+export function nextLabelMode(m: LabelMode): LabelMode {
+  return m === 'name' ? 'degree' : 'name';
+}
 export type ViewMode = 'all' | 'position' | 'chordTones';
 export type PositionChoice = 0 | PositionNumber;
 
