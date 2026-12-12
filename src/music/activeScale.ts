@@ -28,22 +28,20 @@ function shifted(p: Position, by: number): Position {
   return { cells: p.cells.map((c) => ({ ...c, fret: c.fret + by })), minFret: p.minFret + by, maxFret: p.maxFret + by };
 }
 
-/** The shape of a scale (any position, also an octave up or down) whose centre is closest to `anchor`. Ties: lower position, then lower on the neck. */
+/** The shape of a scale (any position, also an octave up or down) whose centre is closest to `anchor`. Ties: lower on the neck. */
 export function nearestPattern(root: Pc, scale: ScaleType, anchor: number, system: PositionSystem = 'box'): Position {
-  let best: Position | null = null;
-  let bestD = Infinity;
+  // Ties are broken by where the shape sits on the neck, never by its number: modes of one key number
+  // the same shapes differently, and the hand must not move when only the chord's root changes.
+  const candidates: { p: Position; d: number }[] = [];
   for (let n = 1; n <= positionCount(system, scale); n++) {
     const p = getPattern(root, scale, system, n as PositionNumber);
     for (const by of [-12, 0, 12]) {
       if (p.minFret + by < 0 || p.maxFret + by > MAX_FRET) continue;
-      const d = Math.abs(centreOf(p) + by - anchor);
-      if (d < bestD - 1e-9) {
-        best = shifted(p, by);
-        bestD = d;
-      }
+      candidates.push({ p: shifted(p, by), d: Math.abs(centreOf(p) + by - anchor) });
     }
   }
-  return best!;
+  candidates.sort((x, y) => (Math.abs(x.d - y.d) > 1e-9 ? x.d - y.d : x.p.minFret - y.p.minFret || x.p.maxFret - y.p.maxFret));
+  return candidates[0].p;
 }
 
 /** What the fretboard shows right now: which scale, on which root, in which shape. */

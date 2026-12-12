@@ -61,6 +61,16 @@ describe('activeView with 3 notes per string', () => {
     expect(ref).toEqual(cellsOf(key.pattern));
     for (const s of ['Dm', 'G', 'C', 'F', 'Em']) expect(cellsOf(activeView({ ...b, current: chord(s) }).pattern), s).toEqual(ref);
   });
+  it('with a pentatonic key scale on 3NPS, diatonic chords still keep the same cells', () => {
+    for (const [tonic, km, scale] of [[9, 'minor', 'minorPentatonic'], [9, 'minor', 'blues'], [0, 'major', 'majorPentatonic']] as const) {
+      for (const position of [1, 2, 3, 4, 5] as const) {
+        const b = { ...base, keyTonic: tonic, keyMode: km, scale, system: '3nps' as const, position };
+        const names = km === 'minor' ? ['Am', 'Dm', 'G', 'C', 'F', 'Em', 'Bm7b5'] : ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bm7b5'];
+        const ref = cellsOf(activeView({ ...b, current: chord(names[0]) }).pattern);
+        for (const s of names) expect(cellsOf(activeView({ ...b, current: chord(s) }).pattern), scale + ' ' + position + ' ' + s).toEqual(ref);
+      }
+    }
+  });
   it('a position beyond 5 falls back inside the range for 5-position scales', () => {
     expect(activeView({ ...base, position: 7 as const, system: '3nps' as const }).pattern).toEqual(getPosition(9, 'minorPentatonic', 5));
   });
@@ -72,7 +82,10 @@ describe('nearestPattern', () => {
     expect(cellsOf(p)).toEqual(cellsOf({ ...getPosition(9, 'minorPentatonic', 1), cells: getPosition(9, 'minorPentatonic', 1).cells.map((c) => ({ ...c, fret: c.fret + 12 })) }));
     expect(p.minFret).toBe(17);
   });
-  it('is deterministic on ties (lower position number wins)', () => {
+  it('breaks ties by neck location (lower frets win), not by position number', () => {
     expect(cellsOf(nearestPattern(9, 'minorPentatonic', 6.5))).toEqual(cellsOf(getPosition(9, 'minorPentatonic', 1)));
+    const a = nearestPattern(9, 'naturalMinor', 6.5, '3nps');
+    const d = nearestPattern(2, 'dorian', 6.5, '3nps');
+    expect(cellsOf(d)).toEqual(cellsOf(a));
   });
 });

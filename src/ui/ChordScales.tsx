@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { chordScaleFor } from '../music/chordScale';
+import { chordScaleFor, overrideRoots } from '../music/chordScale';
 import { spellPc, type Pc } from '../music/notes';
 import { SCALE_GROUPS, SCALE_LABELS, SCALE_SHORT, type ScaleType } from '../music/scales';
 import { FOLLOW_LABELS, useApp } from '../state/store';
@@ -70,7 +70,7 @@ function ChordScalesSheet({ onClose }: { onClose: () => void }) {
             const auto = chordScaleFor(c, keyTonic, keyMode, level);
             const autoLabel = auto ? scaleName(auto.root, auto.scale, keyTonic, keyMode) : '키 스케일 그대로';
             const custom = chordScales[c.symbol];
-            const roots = [...new Set([c.rootPc as Pc, keyTonic])];
+            const roots = overrideRoots(c.rootPc as Pc, keyTonic, custom);
             return (
               <li key={c.symbol}>
                 <span className="sym">{c.symbol}</span>

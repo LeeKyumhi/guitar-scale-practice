@@ -41,6 +41,11 @@ describe('chordScaleFor — modes', () => {
     expect(mode('Bbsus4', C, 'major')).toEqual({ root: 10, scale: 'mixolydian' });
     expect(mode('F#m7b5', C, 'major')).toEqual({ root: 6, scale: 'locrian' });
   });
+  it('a 7#9 is a dominant chord, not a minor one', () => {
+    expect(mode('E7#9')).toEqual({ root: 4, scale: 'phrygianDominant' });
+    expect(mode('C7#9', C, 'major')).toEqual({ root: 0, scale: 'mixolydian' });
+    expect(penta('E7#9')).toEqual({ root: 4, scale: 'majorPentatonic' });
+  });
   it('a diminished seventh gets the harmonic minor a half step above', () => {
     expect(mode('G#dim7')).toEqual({ root: 9, scale: 'harmonicMinor' });
   });
@@ -59,6 +64,13 @@ describe('chordScaleFor — pentatonic', () => {
   });
   it('half-diminished and diminished chords use the minor pentatonic on the ♭3 (no clash with the ♭5)', () => {
     expect(penta('Bm7b5')).toEqual({ root: 2, scale: 'minorPentatonic' });
+  });
+  it('chords without a third (power, sus) take the third the key gives them', () => {
+    expect(penta('E5', 4, 'minor')).toEqual({ root: 4, scale: 'minorPentatonic' });
+    expect(penta('A5', 4, 'minor')).toEqual({ root: 9, scale: 'minorPentatonic' });
+    expect(penta('G5', 4, 'minor')).toEqual({ root: 7, scale: 'majorPentatonic' });
+    expect(penta('Csus4', C, 'major')).toEqual({ root: 0, scale: 'majorPentatonic' });
+    expect(penta('Dsus4', C, 'major')).toEqual({ root: 2, scale: 'minorPentatonic' });
   });
   it('N.C. and augmented keep the key scale', () => {
     expect(penta('N.C.')).toBeNull();

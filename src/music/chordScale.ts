@@ -9,7 +9,8 @@ type Quality = 'major' | 'dom' | 'minor' | 'mMaj7' | 'halfDim' | 'dim' | 'dim7' 
 
 function quality(rootPc: Pc, pcs: Pc[]): Quality {
   const i = new Set(pcs.map((p) => mod12(p - rootPc)));
-  const m3 = i.has(3), M3 = i.has(4), b5 = i.has(6), p5 = i.has(7), s5 = i.has(8), b7 = i.has(10), M7 = i.has(11);
+  // With a major third present, interval 3 is a #9 (E7#9), not a minor third.
+  const M3 = i.has(4), m3 = i.has(3) && !M3, b5 = i.has(6), p5 = i.has(7), s5 = i.has(8), b7 = i.has(10), M7 = i.has(11);
   if (m3 && b5 && !p5) return b7 ? 'halfDim' : i.has(9) ? 'dim7' : 'dim';
   if (M3 && s5 && !p5) return 'aug';
   if (m3 && M7) return 'mMaj7';
@@ -31,6 +32,12 @@ export function chordScaleFor(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, 
     if (q === 'aug') return null;
     if (q === 'halfDim' || q === 'dim' || q === 'dim7') return { root: mod12(root + 3), scale: 'minorPentatonic' };
     if (q === 'minor' || q === 'mMaj7') return { root, scale: 'minorPentatonic' };
+    if (q === 'sus') {
+      // Power and sus chords have no third: take the one the key gives (E5 in E minor → minor).
+      const keyPcs = new Set(scalePcs(keyTonic, keyMode === 'major' ? 'major' : 'naturalMinor'));
+      const minorThird = keyPcs.has(mod12(root + 3)) && !keyPcs.has(mod12(root + 4));
+      return { root, scale: minorThird ? 'minorPentatonic' : 'majorPentatonic' };
+    }
     return { root, scale: 'majorPentatonic' };
   }
 
@@ -58,4 +65,9 @@ export function chordScaleFor(chord: ChordInfo, keyTonic: Pc, keyMode: KeyMode, 
     default:
       return null;
   }
+}
+
+/** Roots offered for a per-chord override: the chord's root, the key tonic, and a stored root that is neither (so the menu shows it). */
+export function overrideRoots(chordRoot: Pc, keyTonic: Pc, custom?: ScaleChoice): Pc[] {
+  return [...new Set([chordRoot, keyTonic, ...(custom ? [custom.root] : [])])];
 }
