@@ -20,6 +20,8 @@ import { analyzeTrack, AnalyzerOffline, ANALYZER_CMD } from '../analysis/client'
 import { draftFromAnalysis } from '../analysis/draft';
 
 const TAP_IDLE_MS = 2000;
+const TAP_START_MS = 8000;
+const ANALYZE_TIMEOUT_MS = 180_000;
 
 export function fmtTime(t: number): string {
   const sign = t < 0 ? '-' : '';
@@ -54,11 +56,22 @@ export function SongEditor() {
   const [saving, setSaving] = useState(false);
   const [analysis, setAnalysis] = useState<{ state: 'idle' | 'busy' | 'done' | 'offline' | 'error'; msg?: string }>({ state: 'idle' });
 
+  const analyzing = useRef<AbortController | null>(null);
+  const cancelAnalysis = () => {
+    analyzing.current?.abort();
+    analyzing.current = null;
+  };
   const runAnalysis = async () => {
     if (!source || analysis.state === 'busy') return;
+    cancelAnalysis();
+    const ctl = new AbortController();
+    analyzing.current = ctl;
+    const timer = setTimeout(() => ctl.abort(), ANALYZE_TIMEOUT_MS);
     setAnalysis({ state: 'busy' });
     try {
-      const raw = await analyzeTrack(source.kind === 'youtube' ? { kind: 'youtube', videoId: source.videoId } : { kind: 'blob', blob: source.blob, fileName: source.fileName });
+      const raw = await analyzeTrack(source.kind === 'youtube' ? { kind: 'youtube', videoId: source.videoId } : { kind: 'blob', blob: source.blob, fileName: source.fileName }, ctl.signal);
+      // A result for a track that is no longer selected (or a cancelled run) is dropped.
+      if (analyzing.current !== ctl) return;
       const d = draftFromAnalysis(raw);
       setText(d.progressionText);
       setBpm(d.bpm);
@@ -74,8 +87,13 @@ export function SongEditor() {
           : '채웠어요. 재생해서 코드가 맞는지 확인하고, 틀린 곳은 고쳐 주세요.',
       });
     } catch (e) {
-      if (e instanceof AnalyzerOffline) setAnalysis({ state: 'offline' });
+      if (analyzing.current !== ctl && !ctl.signal.aborted) return;
+      if (ctl.signal.aborted) setAnalysis(analyzing.current === ctl ? { state: 'error', msg: '분석이 너무 오래 걸려 멈췄어요. 다시 시도하거나 직접 입력해 주세요.' } : { state: 'idle' });
+      else if (e instanceof AnalyzerOffline) setAnalysis({ state: 'offline' });
       else setAnalysis({ state: 'error', msg: (e as Error).message });
+    } finally {
+      clearTimeout(timer);
+      if (analyzing.current === ctl) analyzing.current = null;
     }
   };
   const clock = useRef(new MediaClock());
@@ -97,6 +115,8 @@ export function SongEditor() {
     if (kind === 'youtube') return videoId ? { kind: 'youtube', videoId } : null;
     return file ? { kind: 'blob', blob: file.blob, fileName: file.name } : null;
   }, [kind, videoId, file]);
+  // Leaving the editor or picking another track cancels a running analysis.
+  useEffect(() => () => cancelAnalysis(), [source]);
 
   // Title from the player / file name, only when empty.
   useEffect(() => {
@@ -127,13 +147,15 @@ export function SongEditor() {
     lastBeat.current = bi;
     const click = clickForBeat(prev, bi, bpb);
     if (clickOn && player.isPlaying() && click) playClick(click.accent);
-    if (tapping && taps.length > 0 && performance.now() - lastTapAt.current > TAP_IDLE_MS) setTapping(false);
+    // Tap mode ends after a pause; with no taps at all, after a longer one.
+    if (tapping && performance.now() - lastTapAt.current > (taps.length > 0 ? TAP_IDLE_MS : TAP_START_MS)) setTapping(false);
   }, !!player);
 
   // Space = tap, only while tap mode is on (and only on this screen).
   useEffect(() => {
     if (!tapping) return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return;
       if (e.key === ' ') e.preventDefault();
       if (!isTapKey(e) || !player) return;
       const t = clock.current.now(performance.now());
@@ -178,11 +200,22 @@ export function SongEditor() {
   if (!source) errors.push(kind === 'youtube' ? '유튜브 링크를 확인해 주세요' : '음원 파일을 골라 주세요');
   if (!title.trim()) errors.push('제목을 입력해 주세요');
   if (!(bpm >= 30 && bpm <= 300)) errors.push('BPM은 30~300 사이여야 해요');
-  const canSave = errors.length === 0 && !!bars && !saving && analysis.state !== 'busy';
+  const canSave = errors.length === 0 && !!bars && !saving;
 
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
+    try {
+      await doSave();
+    } catch {
+      useApp.getState().showToast('저장에 실패했어요. 저장 공간을 확인하고 다시 시도해 주세요.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const doSave = async () => {
+    cancelAnalysis();
+    const staleBlobs: string[] = [];
     const id = editing?.id ?? crypto.randomUUID();
     let src: SongSource;
     if (kind === 'youtube') src = { kind: 'youtube', videoId: videoId! };
@@ -190,10 +223,10 @@ export function SongEditor() {
     else {
       const blobKey = `blob-${id}-${Date.now()}`;
       await db.putBlob(blobKey, file!.blob);
-      if (editing?.source.kind === 'file') await db.deleteBlob(editing.source.blobKey);
+      if (editing?.source.kind === 'file') staleBlobs.push(editing.source.blobKey);
       src = { kind: 'file', blobKey, fileName: file!.name };
     }
-    if (kind === 'youtube' && editing?.source.kind === 'file') await db.deleteBlob(editing.source.blobKey);
+    if (kind === 'youtube' && editing?.source.kind === 'file') staleBlobs.push(editing.source.blobKey);
     const now = Date.now();
     const song: Song = {
       id,
@@ -210,9 +243,11 @@ export function SongEditor() {
       updatedAt: now,
     };
     await db.saveSong(song);
+    // Old audio goes only once the song no longer points at it.
+    for (const k of staleBlobs) await db.deleteBlob(k).catch(() => {});
     player?.pause();
     leaveEditor();
-    await openSong(id);
+    await openSong(id, { reload: true });
   };
 
   return (
@@ -299,6 +334,11 @@ export function SongEditor() {
             <button type="button" className="btn" disabled={!source || analysis.state === 'busy'} onClick={() => void runAnalysis()}>
               {analysis.state === 'busy' ? '분석 중…' : '✨ 코드·박자 자동 분석'}
             </button>
+            {analysis.state === 'busy' && (
+              <button type="button" className="btn small ghost" onClick={() => { cancelAnalysis(); setAnalysis({ state: 'idle' }); }}>
+                분석 취소
+              </button>
+            )}
             <span className={'analyze-msg' + (analysis.state === 'error' || analysis.state === 'offline' ? ' err' : '')}>
               {analysis.state === 'idle' && '코드 진행, 키, 박자표, BPM, 첫 박을 음원에서 찾아 채워요.'}
               {analysis.state === 'busy' && (source?.kind === 'youtube' ? '유튜브 음원을 받아 분석하고 있어요 (보통 10~60초)' : '분석하고 있어요 (보통 10~40초)')}

@@ -60,7 +60,8 @@ export type AppState = {
   editing: Song | null;
   setLibraryOpen: (open: boolean) => void;
   refreshSongs: () => Promise<void>;
-  openSong: (id: string) => Promise<void>;
+  /** Open a song; the one already open is left as is unless reload (its stored data changed). */
+  openSong: (id: string, opts?: { reload?: boolean }) => Promise<void>;
   closeSong: () => void;
   startEditor: (song: Song | null) => void;
   leaveEditor: () => void;
@@ -169,7 +170,11 @@ export const useApp = create<AppState>((set, get) => ({
   editing: null,
   setLibraryOpen: (libraryOpen) => set({ libraryOpen }),
   refreshSongs: async () => set({ songs: await db.listSongs() }),
-  openSong: async (id) => {
+  openSong: async (id, opts) => {
+    if (!opts?.reload && get().song?.id === id) {
+      set({ screen: 'practice', libraryOpen: false });
+      return;
+    }
     const song = await db.getSong(id);
     if (!song) return;
     const parsed = parseProgression(song.progressionText, song.beatsPerBar);
@@ -187,10 +192,11 @@ export const useApp = create<AppState>((set, get) => ({
       loopOn: false,
       pendingLoopStart: null,
       playback: null,
-      playing: false,
+      // A reload keeps the same player, so keep its real state.
+      playing: opts?.reload ? (get().player?.isPlaying() ?? false) : false,
       playerError: null,
       screen: 'practice',
-      libraryOpen: false,
+      libraryOpen: opts?.reload ? get().libraryOpen : false,
     });
     await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view, system: get().system, guide: get().guide });
   },
@@ -207,7 +213,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   player: null,
-  setPlayer: (player) => set({ player }),
+  setPlayer: (player) => set(player ? { player } : { player, playing: false }),
   playerError: null,
   setPlayerError: (playerError) => set({ playerError }),
   playback: null,

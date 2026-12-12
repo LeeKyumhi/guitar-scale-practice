@@ -23,7 +23,7 @@ export async function seedDemo(q: URLSearchParams) {
     updatedAt: now,
   };
   await db.saveSong(song);
-  await useApp.getState().openSong('demo');
+  await useApp.getState().openSong('demo', { reload: true });
   const seek = Number(q.get('seek') ?? 0);
   const unsub = useApp.subscribe((s) => {
     if (!s.player) return;

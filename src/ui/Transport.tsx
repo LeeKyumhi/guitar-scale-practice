@@ -21,9 +21,9 @@ export function toggleLoop() {
 }
 
 export function togglePlay() {
-  const { player, playing } = useApp.getState();
+  const { player } = useApp.getState();
   if (!player) return;
-  if (playing) player.pause();
+  if (player.isPlaying()) player.pause();
   else player.play();
 }
 

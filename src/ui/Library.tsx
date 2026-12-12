@@ -30,6 +30,11 @@ export function Library() {
     const clash = out.songs.filter((s) => existing.has(s.id)).length;
     if (clash > 0 && !window.confirm(`이미 있는 곡 ${clash}개를 백업 내용으로 덮어쓸까요?`)) return;
     let saved = 0;
+    // The open song may have been overwritten: re-read it, or the next save writes the old copy back.
+    const reloadOpen = async () => {
+      const cur = useApp.getState().song?.id;
+      if (cur && out.songs.some((s) => s.id === cur)) await openSong(cur, { reload: true });
+    };
     try {
       for (const s of out.songs) {
         if (s.source.kind === 'file') await db.putBlob(s.source.blobKey, out.blobs.get(s.source.blobKey)!);
@@ -41,9 +46,11 @@ export function Library() {
     } catch {
       showToast(`저장 공간이 부족하거나 저장에 실패했어요 (${saved}/${out.songs.length}곡 저장됨)`);
       await refreshSongs();
+      await reloadOpen();
       return;
     }
     await refreshSongs();
+    await reloadOpen();
     showToast(`${saved}곡을 가져왔어요` + (out.dropped ? ` · 음원이 없는 ${out.dropped}곡은 건너뜀` : ''));
   };
 

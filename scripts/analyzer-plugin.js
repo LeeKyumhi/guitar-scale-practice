@@ -54,7 +54,11 @@ export function analyzerPlugin() {
           .forEach((l) => log(l));
       child.stdout.on('data', relay);
       child.stderr.on('data', relay);
-      child.on('error', (e) => log('시작 실패: ' + e.message + ' (uv가 설치돼 있는지 확인)'));
+      child.on('error', (e) => {
+        log('시작 실패: ' + e.message + ' (uv가 설치돼 있는지 확인)');
+        // A spawn failure (ENOENT) never emits 'exit': forget the child so a later restart retries.
+        if (G.child === child) G.child = null;
+      });
       child.on('exit', (code) => {
         if (code) log('종료됨 (코드 ' + code + ')');
         if (G.child === child) G.child = null;

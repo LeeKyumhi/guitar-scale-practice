@@ -37,6 +37,7 @@ export function usePlayback() {
     if (!player) return;
     const st = useApp.getState();
     player.setRate(st.rate);
+    st.setPlaying(player.isPlaying());
     const off = player.on('state', () => useApp.getState().setPlaying(player.isPlaying()));
     return off;
   }, [player]);
