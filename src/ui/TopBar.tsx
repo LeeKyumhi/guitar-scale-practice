@@ -175,12 +175,22 @@ export function ScaleDock({ keyLocked }: { keyLocked: boolean }) {
 }
 
 export function ViewControls() {
-  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus, song, guide, toggleGuide, neighbours, toggleNeighbours } = useApp();
+  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus, song, guide, toggleGuide, neighbours, toggleNeighbours, nextMarks, toggleNextMarks, outsideTones, toggleOutsideTones } = useApp();
   return (
     <span className="view-controls">
       {song && (
         <button type="button" className={'chip' + (guide ? ' on' : '')} title="목표음 (T) — 지금 코드의 3·7도 강조, 다음 코드의 3·7도를 2박 전부터 표시" onClick={(e) => { toggleGuide(); e.currentTarget.blur(); }}>
           ◎ 목표음
+        </button>
+      )}
+      {song && (
+        <button type="button" className={'chip' + (nextMarks ? ' on' : '')} aria-pressed={nextMarks} title="다음 코드 표시 — 코드가 바뀌기 1박 전에 다음 코드 음을 점선 동그라미로" onClick={(e) => { toggleNextMarks(); e.currentTarget.blur(); }}>
+          ◌ 다음 코드
+        </button>
+      )}
+      {song && (
+        <button type="button" className={'chip' + (outsideTones ? ' on' : '')} aria-pressed={outsideTones} title="스케일 밖 코드음 — 끄면 고른 스케일의 음만 보여요" onClick={(e) => { toggleOutsideTones(); e.currentTarget.blur(); }}>
+          ○ 스케일 밖 음
         </button>
       )}
       <button type="button" className={'chip' + (neighbours ? ' on' : '')} title="이웃 포지션 (N) — 앞뒤 포지션 범위를 점선으로" onClick={(e) => { toggleNeighbours(); e.currentTarget.blur(); }}>

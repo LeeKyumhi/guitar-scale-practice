@@ -5,6 +5,8 @@ export function Legend({
   compareLabel,
   neighbours,
   intervalLabel,
+  nextMarks = true,
+  outsideTones = true,
 }: {
   playing: boolean;
   scaleLabel?: string;
@@ -13,6 +15,8 @@ export function Legend({
   neighbours?: boolean;
   /** Interval mode is on, measured from this note. */
   intervalLabel?: string;
+  nextMarks?: boolean;
+  outsideTones?: boolean;
 }) {
   if (intervalLabel) {
     return (
@@ -29,8 +33,8 @@ export function Legend({
       {playing && <span style={{ ['--c' as string]: '#ffcf5c' }}>코드 구성음</span>}
       {playing && guide && <span className="guide">가이드 톤 3·7도</span>}
       {playing && guide && <span className="target">다음 목표음</span>}
-      {playing && <span className="ring">다음 코드</span>}
-      {playing && <span className="hollow">스케일 밖 코드음</span>}
+      {playing && nextMarks && <span className="ring">다음 코드</span>}
+      {playing && outsideTones && <span className="hollow">스케일 밖 코드음</span>}
       <span style={{ ['--c' as string]: '#2f3747' }}>{scaleLabel ?? '스케일 음'}</span>
       {compareLabel && <span className="extra">{compareLabel}</span>}
       <span className="box">포지션</span>

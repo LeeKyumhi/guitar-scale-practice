@@ -7,7 +7,7 @@ import { parseProgression, type Bar } from '../music/progression';
 import { defaultScaleFor, SCALE_LABELS, type ScaleType } from '../music/scales';
 import { clampPosition, positionCount, stepPosition, type PositionSystem } from '../music/positions';
 import type { MediaPlayer, Rate } from '../player/types';
-import type { LoopSel, Song, SongPrefs } from '../song/types';
+import type { AppPrefs, LoopSel, Song, SongPrefs } from '../song/types';
 import * as db from '../storage/db';
 import type { TimelineState } from '../timing/timeline';
 import { nudgeT0 } from '../timing/nudge';
@@ -34,6 +34,12 @@ export type AppState = {
   guide: boolean;
   setGuide: (on: boolean) => void;
   toggleGuide: () => void;
+  /** Ring the next chord's notes shortly before the change. */
+  nextMarks: boolean;
+  toggleNextMarks: () => void;
+  /** Draw the current chord's notes that the scale lacks. */
+  outsideTones: boolean;
+  toggleOutsideTones: () => void;
   /** Overlay another scale on the same root (session only). */
   compare: ScaleType | null;
   setCompare: (s: ScaleType | null) => void;
@@ -137,6 +143,18 @@ export const useApp = create<AppState>((set, get) => ({
     set({ guide: on });
     get().showToast(on ? '목표음 켬 · 3도·7도 강조, 다음 코드 목표음은 2박 전부터' : '목표음 끔');
   },
+  nextMarks: true,
+  toggleNextMarks: () => {
+    const on = !get().nextMarks;
+    set({ nextMarks: on });
+    get().showToast(on ? '다음 코드 표시 켬' : '다음 코드 표시 끔');
+  },
+  outsideTones: true,
+  toggleOutsideTones: () => {
+    const on = !get().outsideTones;
+    set({ outsideTones: on });
+    get().showToast(on ? '스케일 밖 코드음 표시 켬' : '스케일 밖 코드음 숨김 · 스케일 음만');
+  },
   compare: null,
   setCompare: (compare) => set({ compare }),
   neighbours: false,
@@ -205,11 +223,11 @@ export const useApp = create<AppState>((set, get) => ({
       screen: 'practice',
       libraryOpen: opts?.reload ? get().libraryOpen : false,
     });
-    await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view, system: get().system, guide: get().guide });
+    await db.saveAppPrefs(appPrefs(get(), id));
   },
   closeSong: () => {
     set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {}, chordScalesOpen: false, resumeAt: null });
-    void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view, system: get().system, guide: get().guide });
+    void db.saveAppPrefs(appPrefs(get(), null));
   },
   startEditor: (editing) => {
     const { song, player } = get();
@@ -281,6 +299,10 @@ export const useApp = create<AppState>((set, get) => ({
   },
 }));
 
+function appPrefs(s: AppState, lastSongId: string | null): AppPrefs {
+  return { lastSongId, labelMode: s.labelMode, view: s.view, system: s.system, guide: s.guide, nextMarks: s.nextMarks, outsideTones: s.outsideTones };
+}
+
 /** Persist per-song view prefs and app prefs whenever they change. */
 useApp.subscribe((s, prev) => {
   const changed =
@@ -288,7 +310,10 @@ useApp.subscribe((s, prev) => {
   if (s.song && changed && s.song.id === prev.song?.id) {
     void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop, follow: s.follow, chordScales: s.chordScales });
   }
-  if (s.labelMode !== prev.labelMode || s.view !== prev.view || s.system !== prev.system || s.guide !== prev.guide) {
-    void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view, system: s.system, guide: s.guide });
+  if (
+    s.labelMode !== prev.labelMode || s.view !== prev.view || s.system !== prev.system || s.guide !== prev.guide ||
+    s.nextMarks !== prev.nextMarks || s.outsideTones !== prev.outsideTones
+  ) {
+    void db.saveAppPrefs(appPrefs(s, s.song?.id ?? null));
   }
 });

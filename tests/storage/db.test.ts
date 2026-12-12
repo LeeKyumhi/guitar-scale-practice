@@ -29,8 +29,9 @@ describe('storage', () => {
     expect(await db.getSongPrefs('c')).toBeUndefined();
   });
   it('stores app prefs', async () => {
-    expect(await db.getAppPrefs()).toEqual({ lastSongId: null, labelMode: 'name', view: 'all', system: 'box', guide: false });
-    await db.saveAppPrefs({ lastSongId: 'a', labelMode: 'degree', view: 'chordTones', system: '3nps', guide: true });
-    expect(await db.getAppPrefs()).toEqual({ lastSongId: 'a', labelMode: 'degree', view: 'chordTones', system: '3nps', guide: true });
+    expect(await db.getAppPrefs()).toEqual({ lastSongId: null, labelMode: 'name', view: 'all', system: 'box', guide: false, nextMarks: true, outsideTones: true });
+    const p = { lastSongId: 'a', labelMode: 'degree', view: 'chordTones', system: '3nps', guide: true, nextMarks: false, outsideTones: false } as const;
+    await db.saveAppPrefs(p);
+    expect(await db.getAppPrefs()).toEqual(p);
   });
 });

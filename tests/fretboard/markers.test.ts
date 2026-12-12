@@ -49,6 +49,18 @@ describe('computeMarkers', () => {
     expect(b.length).toBeGreaterThan(0);
     expect(b.every((m) => m.kind === 'next' && m.outOfScale)).toBe(true);
   });
+  it('scaleOnly drops every note outside the scale (chord tones, next chord, targets)', () => {
+    const ms = computeMarkers({ ...base, current: chord('E7'), next: chord('F'), showNext: true, guide: true, targets: true, scaleOnly: true });
+    expect(ms.every((m) => !m.outOfScale)).toBe(true);
+    expect(ms.some((m) => m.pc === 8 || m.pc === 5 || m.pc === 11)).toBe(false); // G#, F, B
+    expect(at(ms, 4, 7)?.kind).toBe('root'); // E: in the scale, still the chord root
+    expect(at(ms, 4, 5)?.kind).toBe('chord'); // D (♭7 of E7): in the scale, still a chord tone
+  });
+  it('scaleOnly keeps the comparison notes the user asked for', () => {
+    const ms = computeMarkers({ ...base, current: chord('E'), compare: 'naturalMinor', scaleOnly: true });
+    expect(ms.some((m) => m.kind === 'extra' && m.pc === 5)).toBe(true); // F from natural minor
+    expect(ms.some((m) => m.pc === 8)).toBe(false);
+  });
   it('hides next-chord markers until showNext', () => {
     const ms = computeMarkers({ ...base, current: chord('Am'), next: chord('G'), showNext: false });
     expect(ms.some((m) => m.nextRing || m.kind === 'next')).toBe(false);
