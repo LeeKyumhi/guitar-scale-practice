@@ -96,4 +96,14 @@ describe('nextLabelMode (D key)', () => {
   it('leaves chord-relative mode back to note names', () => {
     expect(nextLabelMode('chord')).toBe('name');
   });
+  it('uses the given scale root and pattern (chord-following scale)', () => {
+    const pattern = { cells: [{ string: 5, fret: 10 }, { string: 5, fret: 12 }], minFret: 10, maxFret: 12 };
+    const ms = computeMarkers({ ...base, scale: 'dorian', scaleRoot: 2, pattern, current: chord('Dm') });
+    const dDorian = new Set([2, 4, 5, 7, 9, 11, 0]);
+    for (const m of ms) expect(dDorian.has(m.pc)).toBe(true);
+    expect(ms.filter((m) => m.pc === 11).length).toBeGreaterThan(0); // B: in D dorian, not in A minor pentatonic
+    expect(at(ms, 5, 10)?.inPosition).toBe(true);
+    expect(at(ms, 5, 5)?.inPosition).toBe(false);
+    expect(at(ms, 5, 10)?.kind).toBe('root');
+  });
 });

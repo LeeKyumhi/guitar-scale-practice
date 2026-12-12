@@ -1,6 +1,6 @@
 import type { ChordInfo } from '../music/chords';
 import { MAX_FRET, OPEN_MIDI, degreeLabel, mod12, spellPc, type KeyMode, type Pc } from '../music/notes';
-import { getPosition, type PositionNumber } from '../music/positions';
+import { getPosition, type Position, type PositionNumber } from '../music/positions';
 import { scalePcs, type ScaleType } from '../music/scales';
 
 export type MarkerKind = 'root' | 'chord' | 'scale' | 'next';
@@ -34,6 +34,10 @@ export type MarkerArgs = {
   next: ChordInfo | null;
   showNext: boolean;
   view?: ViewMode;
+  /** Root of the scale shown (defaults to the key tonic; differs when the scale follows the chord). */
+  scaleRoot?: Pc;
+  /** Highlighted shape; when given it replaces the key position computed from `position`. */
+  pattern?: Position | null;
 };
 
 function labelFor(pc: Pc, a: MarkerArgs): string {
@@ -43,12 +47,13 @@ function labelFor(pc: Pc, a: MarkerArgs): string {
 }
 
 export function computeMarkers(a: MarkerArgs): Marker[] {
-  const scale = new Set(scalePcs(a.keyTonic, a.scale));
+  const scaleRoot = a.scaleRoot ?? a.keyTonic;
+  const scale = new Set(scalePcs(scaleRoot, a.scale));
   const cur = new Set(a.current?.pcs ?? []);
   const nextPcs = new Set(a.showNext && a.next ? a.next.pcs.filter((p) => !cur.has(p)) : []);
-  const pos = a.position === 0 ? null : getPosition(a.keyTonic, a.scale, a.position);
+  const pos = a.pattern !== undefined ? a.pattern : a.position === 0 ? null : getPosition(scaleRoot, a.scale, a.position);
   const posCells = new Set(pos?.cells.map((c) => c.string + ':' + c.fret));
-  const rootPc = a.current ? a.current.rootPc : a.keyTonic;
+  const rootPc = a.current ? a.current.rootPc : scaleRoot;
 
   const out: Marker[] = [];
   for (let s = 0; s < 6; s++) {
@@ -60,7 +65,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       if (!inScale && !inCur && !inNext) continue;
 
       let kind: MarkerKind = 'scale';
-      if (a.current ? inCur && pc === rootPc : pc === a.keyTonic) kind = 'root';
+      if (a.current ? inCur && pc === rootPc : pc === scaleRoot) kind = 'root';
       else if (inCur) kind = 'chord';
       else if (inNext && !inScale) kind = 'next';
 

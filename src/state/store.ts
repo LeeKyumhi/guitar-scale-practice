@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { nextLabelMode, type LabelMode, type PositionChoice, type ViewMode } from '../fretboard/markers';
 import type { KeyMode, Pc } from '../music/notes';
+import type { ChordScaleMap, Follow } from '../music/activeScale';
+import type { ScaleChoice } from '../music/chordScale';
 import { parseProgression, type Bar } from '../music/progression';
 import { defaultScaleFor, type ScaleType } from '../music/scales';
 import type { MediaPlayer, Rate } from '../player/types';
@@ -26,6 +28,12 @@ export type AppState = {
   cyclePosition: (delta: 1 | -1) => void;
   setLabelMode: (m: LabelMode) => void;
   toggleLabel: () => void;
+  /** Per song: does the scale follow the chords? */
+  follow: Follow;
+  chordScales: ChordScaleMap;
+  setFollow: (f: Follow) => void;
+  cycleFollow: () => void;
+  setChordScale: (symbol: string, choice: ScaleChoice | null) => void;
 
   screen: Screen;
   libraryOpen: boolean;
@@ -76,6 +84,8 @@ export type AppState = {
 
 const ORDER: PositionChoice[] = [0, 1, 2, 3, 4, 5];
 const VIEWS: ViewMode[] = ['all', 'position', 'chordTones'];
+const FOLLOWS: Follow[] = ['key', 'penta', 'mode'];
+export const FOLLOW_LABELS: Record<Follow, string> = { key: '키 고정', penta: '코드별 펜타', mode: '코드별 모드' };
 
 export const useApp = create<AppState>((set, get) => ({
   keyTonic: 9,
@@ -94,6 +104,21 @@ export const useApp = create<AppState>((set, get) => ({
     set((s) => ({ position: ORDER[(ORDER.indexOf(s.position) + delta + ORDER.length) % ORDER.length] })),
   setLabelMode: (labelMode) => set({ labelMode }),
   toggleLabel: () => set((s) => ({ labelMode: nextLabelMode(s.labelMode) })),
+  follow: 'key',
+  chordScales: {},
+  setFollow: (follow) => set({ follow }),
+  cycleFollow: () => {
+    const follow = FOLLOWS[(FOLLOWS.indexOf(get().follow) + 1) % FOLLOWS.length];
+    set({ follow });
+    get().showToast('스케일 따라가기: ' + FOLLOW_LABELS[follow]);
+  },
+  setChordScale: (symbol, choice) =>
+    set((s) => {
+      const chordScales = { ...s.chordScales };
+      if (choice) chordScales[symbol] = choice;
+      else delete chordScales[symbol];
+      return { chordScales };
+    }),
 
   screen: 'practice',
   libraryOpen: false,
@@ -116,6 +141,8 @@ export const useApp = create<AppState>((set, get) => ({
       scale: prefs.scale,
       position: prefs.position,
       loop: prefs.loop,
+      follow: prefs.follow ?? 'key',
+      chordScales: prefs.chordScales ?? {},
       loopOn: false,
       pendingLoopStart: null,
       playback: null,
@@ -127,7 +154,7 @@ export const useApp = create<AppState>((set, get) => ({
     await db.saveAppPrefs({ lastSongId: id, labelMode: get().labelMode, view: get().view });
   },
   closeSong: () => {
-    set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null });
+    set({ song: null, bars: null, playback: null, playing: false, loop: null, loopOn: false, playerError: null, follow: 'key', chordScales: {} });
     void db.saveAppPrefs({ lastSongId: null, labelMode: get().labelMode, view: get().view });
   },
   startEditor: (editing) => set({ editing, screen: 'editor', libraryOpen: false }),
@@ -188,8 +215,10 @@ export const useApp = create<AppState>((set, get) => ({
 
 /** Persist per-song view prefs and app prefs whenever they change. */
 useApp.subscribe((s, prev) => {
-  if (s.song && (s.scale !== prev.scale || s.position !== prev.position || s.loop !== prev.loop) && s.song.id === prev.song?.id) {
-    void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop });
+  const changed =
+    s.scale !== prev.scale || s.position !== prev.position || s.loop !== prev.loop || s.follow !== prev.follow || s.chordScales !== prev.chordScales;
+  if (s.song && changed && s.song.id === prev.song?.id) {
+    void db.saveSongPrefs(s.song.id, { scale: s.scale, position: s.position, loop: s.loop, follow: s.follow, chordScales: s.chordScales });
   }
   if (s.labelMode !== prev.labelMode || s.view !== prev.view) {
     void db.saveAppPrefs({ lastSongId: s.song?.id ?? null, labelMode: s.labelMode, view: s.view });

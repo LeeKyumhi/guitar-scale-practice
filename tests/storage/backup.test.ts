@@ -29,6 +29,27 @@ describe('library backup', () => {
     if ('error' in out) throw new Error(out.error);
     expect(out.prefs.get('1')).toEqual(prefs);
   });
+  it('round-trips scale-follow settings and cleans malformed ones', async () => {
+    const prefs = { scale: 'dorian' as const, position: 2 as const, loop: null, follow: 'mode' as const, chordScales: { E7: { root: 9, scale: 'harmonicMinor' as const } } };
+    const json = await packLibrary([song('1', 'youtube')], () => Promise.resolve(undefined), () => Promise.resolve(prefs));
+    const out = unpackLibrary(json);
+    if ('error' in out) throw new Error(out.error);
+    expect(out.prefs.get('1')).toEqual(prefs);
+
+    const bad = JSON.stringify({
+      app: 'fretline', version: 1, songs: [song('2', 'youtube')], blobs: {},
+      prefs: { '2': { scale: 'weird', position: 9, loop: null, follow: 'sideways', chordScales: { Am: { root: 'x', scale: 'dorian' }, G: { root: 7, scale: 'mixolydian' } } } },
+    });
+    const out2 = unpackLibrary(bad);
+    if ('error' in out2) throw new Error(out2.error);
+    expect(out2.prefs.get('2')).toEqual({ scale: 'minorPentatonic', position: 1, loop: null, follow: 'key', chordScales: { G: { root: 7, scale: 'mixolydian' } } });
+  });
+  it('reads an old backup without the scale-follow fields unchanged', () => {
+    const old = JSON.stringify({ app: 'fretline', version: 1, songs: [song('3', 'youtube')], blobs: {}, prefs: { '3': { scale: 'major', position: 4, loop: null } } });
+    const out = unpackLibrary(old);
+    if ('error' in out) throw new Error(out.error);
+    expect(out.prefs.get('3')).toEqual({ scale: 'major', position: 4, loop: null });
+  });
   it('drops file songs whose audio is missing', async () => {
     const json = await packLibrary([song('3', 'file')], () => Promise.resolve(undefined));
     const out = unpackLibrary(json);

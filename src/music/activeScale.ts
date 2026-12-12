@@ -1,0 +1,63 @@
+import type { ChordInfo } from './chords';
+import { chordScaleFor, type ScaleChoice } from './chordScale';
+import { MAX_FRET, type KeyMode, type Pc } from './notes';
+import { getPosition, type Position, type PositionNumber } from './positions';
+import type { ScaleType } from './scales';
+
+/** key: the key's scale all the time; penta / mode: the scale follows each chord. */
+export type Follow = 'key' | 'penta' | 'mode';
+/** Per-chord choices keyed by chord symbol as written in the progression. */
+export type ChordScaleMap = Record<string, ScaleChoice>;
+
+export type ActiveArgs = {
+  keyTonic: Pc;
+  keyMode: KeyMode;
+  scale: ScaleType;
+  position: 0 | PositionNumber;
+  follow: Follow;
+  chordScales?: ChordScaleMap;
+  current: ChordInfo | null;
+};
+
+export type ActiveView = { root: Pc; scale: ScaleType; pattern: Position | null; source: 'key' | 'auto' | 'custom' };
+
+const POSITIONS: PositionNumber[] = [1, 2, 3, 4, 5];
+const centreOf = (p: Position) => (p.minFret + p.maxFret) / 2;
+
+function shifted(p: Position, by: number): Position {
+  return { cells: p.cells.map((c) => ({ ...c, fret: c.fret + by })), minFret: p.minFret + by, maxFret: p.maxFret + by };
+}
+
+/** The shape of a scale (any position, also an octave up or down) whose centre is closest to `anchor`. Ties: lower position, then lower on the neck. */
+export function nearestPattern(root: Pc, scale: ScaleType, anchor: number): Position {
+  let best: Position | null = null;
+  let bestD = Infinity;
+  for (const n of POSITIONS) {
+    const p = getPosition(root, scale, n);
+    for (const by of [-12, 0, 12]) {
+      if (p.minFret + by < 0 || p.maxFret + by > MAX_FRET) continue;
+      const d = Math.abs(centreOf(p) + by - anchor);
+      if (d < bestD - 1e-9) {
+        best = shifted(p, by);
+        bestD = d;
+      }
+    }
+  }
+  return best!;
+}
+
+/** What the fretboard shows right now: which scale, on which root, in which shape. */
+export function activeView(a: ActiveArgs): ActiveView {
+  const keyPattern = a.position === 0 ? null : getPosition(a.keyTonic, a.scale, a.position);
+  const keyView: ActiveView = { root: a.keyTonic, scale: a.scale, pattern: keyPattern, source: 'key' };
+  const cur = a.current;
+  if (a.follow === 'key' || !cur || cur.rootPc === null) return keyView;
+
+  const custom = a.chordScales?.[cur.symbol];
+  const choice = custom ?? chordScaleFor(cur, a.keyTonic, a.keyMode, a.follow);
+  if (!choice) return keyView;
+  const source = custom ? 'custom' : 'auto';
+  if (choice.root === a.keyTonic && choice.scale === a.scale) return { ...keyView, source };
+  const pattern = keyPattern ? nearestPattern(choice.root, choice.scale, centreOf(keyPattern)) : null;
+  return { root: choice.root, scale: choice.scale, pattern, source };
+}

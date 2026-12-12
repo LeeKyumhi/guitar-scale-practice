@@ -4,7 +4,7 @@ import { computeMarkers } from './fretboard/markers';
 import { zoomRange } from './fretboard/zoom';
 import { usePlayback } from './hooks/usePlayback';
 import { useShortcuts } from './hooks/useShortcuts';
-import { getPosition } from './music/positions';
+import { activeView } from './music/activeScale';
 import { RATES } from './player/types';
 import { useApp } from './state/store';
 import * as db from './storage/db';
@@ -68,7 +68,7 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError } = useApp();
   const source = usePracticeSource();
   usePlayback();
@@ -95,11 +95,19 @@ export default function App() {
   const next = playback?.next ?? null;
   const showNext = playback ? (playback.phase === 'playing' ? playback.showNext : playback.beatsUntilStart <= 1) : false;
 
-  const markers = useMemo(
-    () => computeMarkers({ keyTonic, keyMode, scale, position, labelMode, current, next, showNext, view }),
-    [keyTonic, keyMode, scale, position, labelMode, current, next, showNext, view],
+  // One source of truth for the scale on screen: dots, position box and zoom all use it.
+  const active = useMemo(
+    () => activeView({ keyTonic, keyMode, scale, position, follow, chordScales, current }),
+    [keyTonic, keyMode, scale, position, follow, chordScales, current],
   );
-  const pos = useMemo(() => (position === 0 ? null : getPosition(keyTonic, scale, position)), [keyTonic, scale, position]);
+  const markers = useMemo(
+    () =>
+      computeMarkers({
+        keyTonic, keyMode, scale: active.scale, scaleRoot: active.root, pattern: active.pattern, position, labelMode, current, next, showNext, view,
+      }),
+    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view],
+  );
+  const pos = active.pattern;
   const range = useMemo(() => (zoom ? zoomRange(pos) : undefined), [zoom, pos]);
 
   useShortcuts(
@@ -137,6 +145,9 @@ export default function App() {
       z: () => useApp.getState().toggleZoom(),
       f: () => useApp.getState().setFocus(!useApp.getState().focus),
       k: () => useApp.getState().toggleClick(),
+      c: () => {
+        if (useApp.getState().song) useApp.getState().cycleFollow();
+      },
       ',': (e) => useApp.getState().nudgeSync(e.shiftKey ? -50 : -10),
       '.': (e) => useApp.getState().nudgeSync(e.shiftKey ? 50 : 10),
       '<': () => useApp.getState().nudgeSync(-50),

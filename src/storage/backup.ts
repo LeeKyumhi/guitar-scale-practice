@@ -1,4 +1,6 @@
 import type { Song, SongPrefs } from '../song/types';
+import { SCALE_TYPES, type ScaleType } from '../music/scales';
+import type { ChordScaleMap } from '../music/activeScale';
 
 export const BACKUP_VERSION = 1;
 
@@ -58,6 +60,25 @@ function isSong(x: unknown): x is Song {
   );
 }
 
+const isScale = (x: unknown): x is ScaleType => SCALE_TYPES.includes(x as ScaleType);
+const MAX_POSITION = 7;
+
+/** Keeps what is valid, replaces what is not with defaults; fields older backups lack stay absent. */
+function cleanPrefs(p: SongPrefs): SongPrefs {
+  const pos = Number.isInteger(p.position) && p.position >= 0 && p.position <= MAX_POSITION ? p.position : 1;
+  const loop = p.loop && Number.isInteger(p.loop.startBar) && Number.isInteger(p.loop.endBar) ? p.loop : null;
+  const out: SongPrefs = { scale: isScale(p.scale) ? p.scale : 'minorPentatonic', position: pos, loop };
+  if ('follow' in p) out.follow = p.follow === 'penta' || p.follow === 'mode' || p.follow === 'key' ? p.follow : 'key';
+  if ('chordScales' in p) {
+    const cs: ChordScaleMap = {};
+    for (const [sym, c] of Object.entries(p.chordScales ?? {})) {
+      if (c && Number.isInteger(c.root) && c.root >= 0 && c.root < 12 && isScale(c.scale)) cs[sym] = { root: c.root, scale: c.scale };
+    }
+    out.chordScales = cs;
+  }
+  return out;
+}
+
 export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string, Blob>; prefs: Map<string, SongPrefs>; dropped: number } | { error: string } {
   let data: Backup;
   try {
@@ -78,7 +99,7 @@ export function unpackLibrary(json: string): { songs: Song[]; blobs: Map<string,
   const prefs = new Map<string, SongPrefs>();
   for (const s of songs) {
     const p = data.prefs?.[s.id];
-    if (p && typeof p.scale === 'string' && typeof p.position === 'number') prefs.set(s.id, p);
+    if (p && typeof p === 'object') prefs.set(s.id, cleanPrefs(p));
   }
   return { songs, blobs, prefs, dropped: data.songs.length - songs.length };
 }
