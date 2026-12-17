@@ -22,6 +22,7 @@ import { HelpOverlay, Toast } from './ui/Overlays';
 import { SongEditor } from './ui/SongEditor';
 import { scaleName } from './ui/ChordScales';
 import { ScaleDock, TopBar, ViewControls } from './ui/TopBar';
+import { ScaleStrip } from './ui/ScaleStrip';
 import { toggleLoop, togglePlay, Transport } from './ui/Transport';
 import './styles/theme.css';
 
@@ -209,6 +210,7 @@ export default function App() {
         <section className="board-card">
           <div hidden={focus}>
             <ScaleDock keyLocked={!!song} />
+            <ScaleStrip active={active} current={current} />
           </div>
           <Fretboard markers={markers} position={pos} range={range} neighbours={neighbourBoxes} onNoteClick={toggleIntervalFrom} dimOutside={!!current} />
           <div className="board-foot" hidden={focus}>

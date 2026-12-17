@@ -94,7 +94,7 @@ button.chip:hover, label.chip:hover { border-color: #3b4a66; color: var(--text-2
 .app.focus .practice { padding-top: 2rem; }
 
 /* fretboard card: dock on top, legend + view controls below */
-.board-card { background: var(--surface-1); border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: .7rem .9rem .75rem; display: flex; flex-direction: column; gap: .6rem; box-shadow: var(--shadow); }
+.board-card { background: var(--surface-1); border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: .7rem .9rem .75rem; display: flex; flex-direction: column; gap: .45rem; box-shadow: var(--shadow); }
 .dock { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; font-size: .82rem; }
 .dock-sep { width: 1px; height: 18px; background: var(--line-2); margin: 0 .25rem; }
 .fretboard { width: 100%; height: auto; display: block; user-select: none; }
@@ -127,7 +127,7 @@ button.chip:hover, label.chip:hover { border-color: #3b4a66; color: var(--text-2
 .barstrip .bar.pending { outline: 2px dashed var(--pos); outline-offset: -2px; }
 
 /* transport */
-.transport { display: flex; align-items: center; gap: .8rem; padding: .65rem 1.5rem; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); margin-top: 1rem; position: sticky; bottom: 0; background: rgba(12, 14, 19, .92); backdrop-filter: blur(8px); }
+.transport { display: flex; align-items: center; gap: .8rem; padding: .65rem 1.5rem; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); margin-top: .25rem; position: sticky; bottom: 0; background: rgba(12, 14, 19, .92); backdrop-filter: blur(8px); }
 .transport .play { width: 38px; height: 38px; border-radius: 50%; background: var(--chord); color: #1a1206; border: none; font-size: .8rem; flex-shrink: 0; box-shadow: 0 4px 14px rgba(255, 207, 92, .25); }
 .transport .play:disabled { opacity: .4; box-shadow: none; }
 .transport .time { min-width: 2.8rem; text-align: center; }
@@ -294,3 +294,17 @@ p.err { padding-left: 0; }
 .practice { gap: .65rem; padding-top: .85rem; }
 .practice { gap: .6rem; padding-top: .7rem; }
 .practice { padding-top: .6rem; }
+/* Bar numbers sit in the bar's top-right corner so the bar strip is one line shorter (room for the scale strip). */
+.barstrip .bar small { position: absolute; top: .45rem; right: .6rem; }
+/* Scale strip: one line above the fretboard. */
+.scale-strip { display: flex; align-items: center; height: 26px; margin-top: .45rem; padding: 0 .75rem; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-sm); font-size: .78rem; white-space: nowrap; overflow: hidden; }
+.scale-strip .st-cell { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .85rem; }
+.scale-strip .st-cell:first-child { padding-left: 0; }
+.scale-strip .st-cell + .st-cell { border-left: 1px solid var(--line-2); }
+.scale-strip small { color: var(--dim); font-size: .72rem; margin-right: .25rem; }
+.scale-strip b { color: var(--text); font-weight: 650; }
+.scale-strip .st-tone { display: inline-flex; align-items: center; gap: .22rem; padding: 0 .45rem; height: 20px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--text-2); }
+.scale-strip .st-tone b { color: var(--muted); font-weight: 700; font-size: .72rem; }
+.scale-strip .st-tone.hl { background: #3a2f12; border-color: rgba(255, 207, 92, .55); color: var(--text); }
+.scale-strip .st-tone.hl b { color: var(--chord); }
+.scale-strip .st-tone.dim { opacity: .55; }
