@@ -308,3 +308,5 @@ p.err { padding-left: 0; }
 .scale-strip .st-tone.hl { background: #3a2f12; border-color: rgba(255, 207, 92, .55); color: var(--text); }
 .scale-strip .st-tone.hl b { color: var(--chord); }
 .scale-strip .st-tone.dim { opacity: .55; }
+/* A slash bass (<sub>) must not make the numeral line taller: the 1280×800 screen has no spare pixel. */
+.barstrip .bar .rn sub { line-height: 0; }

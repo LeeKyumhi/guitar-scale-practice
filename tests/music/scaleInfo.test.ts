@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { scaleTones, relativeOf, positionText } from '../../src/music/scaleInfo';
+import { scaleTones, relativeOf, positionText, relativeRootName } from '../../src/music/scaleInfo';
 import { parseChord, type ChordInfo } from '../../src/music/chords';
 import { getPosition } from '../../src/music/positions';
 const chord = (s: string) => parseChord(s) as ChordInfo;
@@ -48,5 +48,22 @@ describe('positionText', () => {
     expect(positionText(1, p1, true)).toBe('1 · 5–8프렛');
     expect(positionText(1, p1, false)).toBe('5–8프렛');
     expect(positionText(0, null, true)).toBe('전체');
+  });
+});
+
+describe('spelling in a following view (final review)', () => {
+  it('root and chord tones are spelled like the title and the fretboard: A♭ chord in C major', () => {
+    const names = scaleTones(8, 'majorPentatonic', 0, 'major', chord('A♭'));
+    expect(names[0].name).toBe('A♭');
+    expect(names.find((t) => t.pc === 3)!.name).toBe('E♭');
+  });
+  it('A7 in D minor: the chord\'s 3rd reads C♯, as on the fretboard', () => {
+    expect(scaleTones(9, 'majorPentatonic', 2, 'minor', chord('A7')).find((t) => t.pc === 1)!.name).toBe('C♯');
+  });
+  it('relative root is spelled from the scale root by interval', () => {
+    expect(relativeRootName('B♭', relativeOf(10, 'mixolydian')!, 10, 0, 'major')).toBe('E♭');
+    expect(relativeRootName('A', relativeOf(9, 'majorPentatonic')!, 9, 2, 'minor')).toBe('F♯');
+    expect(relativeRootName('A', relativeOf(9, 'minorPentatonic')!, 9, 9, 'minor')).toBe('C');
+    expect(relativeRootName('E♭', relativeOf(3, 'major')!, 3, 3, 'major')).toBe('C');
   });
 });

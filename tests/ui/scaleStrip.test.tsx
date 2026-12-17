@@ -27,4 +27,10 @@ describe('ScaleStrip', () => {
     expect(queryByText('나란한조')).toBeNull();
     expect(queryByText('같은 음')).toBeNull();
   });
+  it('following B♭ mixolydian in C major: root chip and parent major are spelled with flats', () => {
+    useApp.setState({ keyTonic: 0, keyMode: 'major', scale: 'major', position: 1 });
+    const { container, getByText } = render(<ScaleStrip active={{ root: 10, scale: 'mixolydian', pattern: null, source: 'auto' }} current={parseChord('B♭') as ChordInfo} />);
+    expect(container.querySelector('.st-tone')!.textContent).toBe('B♭ 1');
+    expect(getByText('E♭ 메이저')).toBeTruthy();
+  });
 });
