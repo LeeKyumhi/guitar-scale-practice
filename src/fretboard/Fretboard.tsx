@@ -104,6 +104,7 @@ function Note({ m, g, onClick, dimOutside }: { m: Marker; g: Geo; onClick?: (c: 
   const stroke = m.outOfScale ? color : m.kind === 'scale' && m.inPosition ? 'rgba(255,255,255,.16)' : 'none';
   const cx = g.x(m.fret);
   const cy = g.y(m.string);
+  const badgeColor = m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : '#8a92a3';
   return (
     <g
       className={'fb-note' + (solid ? ' solid' : '') + (onClick ? ' clickable' : '')}
@@ -132,6 +133,14 @@ function Note({ m, g, onClick, dimOutside }: { m: Marker; g: Geo; onClick?: (c: 
       <text x={cx} y={cy + R * 0.36} fontSize={R * 0.95} fontWeight={700} textAnchor="middle" style={{ fill: textColor }}>
         {m.label}
       </text>
+      {m.badge && (
+        <g className="fb-badge">
+          <circle cx={cx + R * 0.78} cy={cy - R * 0.78} r={R * 0.55} fill="#0c0e13" stroke={badgeColor} strokeWidth={1.4} />
+          <text x={cx + R * 0.78} y={cy - R * 0.78 + R * 0.2} fontSize={R * 0.55} fontWeight={800} textAnchor="middle" style={{ fill: badgeColor }}>
+            {m.badge}
+          </text>
+        </g>
+      )}
     </g>
   );
 }

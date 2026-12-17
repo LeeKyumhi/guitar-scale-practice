@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { Fretboard } from '../../src/fretboard/Fretboard';
 import { getPosition, neighbourPatterns } from '../../src/music/positions';
+import { computeMarkers } from '../../src/fretboard/markers';
+import { parseChord, type ChordInfo } from '../../src/music/chords';
 
 const pos = getPosition(9, 'minorPentatonic', 1);
 
@@ -25,5 +27,16 @@ describe('Fretboard outline', () => {
   it('no position: no outline', () => {
     const { container } = render(<Fretboard markers={[]} position={null} />);
     expect(container.querySelector('path.fb-box')).toBeNull();
+  });
+});
+
+describe('Fretboard badges', () => {
+  it('renders a badge next to the note name', () => {
+    const markers = computeMarkers({ keyTonic: 9, keyMode: 'minor', scale: 'minorPentatonic', position: 1, labelMode: 'name',
+      current: parseChord('Am') as ChordInfo, next: null, showNext: false, view: 'all', badges: true });
+    const { container } = render(<Fretboard markers={markers} position={pos} />);
+    const badges = [...container.querySelectorAll('.fb-badge text')].map((t) => t.textContent);
+    expect(badges).toContain('♭3');
+    expect(badges.length).toBe(markers.filter((m) => m.badge).length);
   });
 });

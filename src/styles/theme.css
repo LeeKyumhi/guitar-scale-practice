@@ -102,8 +102,8 @@ button.chip:hover, label.chip:hover { border-color: #3b4a66; color: var(--text-2
 .fretboard .fb-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .fb-note, .fb-note circle, .fb-note text { transition: opacity 120ms linear, fill 120ms linear, stroke 120ms linear; }
 .board-foot { display: flex; align-items: center; gap: 1rem; justify-content: space-between; }
-.view-controls { display: inline-flex; gap: .5rem; font-size: .78rem; flex-shrink: 0; }
-.legend { display: flex; gap: 1.1rem; font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
+.view-controls { display: inline-flex; gap: .35rem; font-size: .78rem; flex-shrink: 0; }
+.legend { display: flex; gap: 0 1.1rem; font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; background: var(--c); }
 .legend span.ring::before { background: transparent; border: 2px dashed var(--next); width: 8px; height: 8px; }
 .legend span.hollow::before { background: transparent; border: 2px solid var(--chord); width: 8px; height: 8px; }

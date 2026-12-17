@@ -73,7 +73,7 @@ function usePracticeSource(): SlotSource | null {
 }
 
 export default function App() {
-  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours, intervalFrom, nextMarks, outsideTones } = useApp();
+  const { keyTonic, keyMode, scale, position, labelMode, view, song, libraryOpen, screen, playback, playerError, zoom, focus, follow, chordScales, system, guide, compare, neighbours, intervalFrom, nextMarks, outsideTones, badges } = useApp();
   const { cyclePosition, setPosition, toggleLabel, setLabelMode, setView, cycleView, openSong, setPlayer, setPlayerError, toggleIntervalFrom } = useApp();
   const helpOpen = useApp((s) => s.helpOpen);
   const chordScalesOpen = useApp((s) => s.chordScalesOpen);
@@ -116,9 +116,9 @@ export default function App() {
     () =>
       computeMarkers({
         keyTonic, keyMode, scale: active.scale, scaleRoot: active.root, pattern: active.pattern, position, labelMode, current, next, showNext, view,
-        guide, targets, compare: compare === active.scale ? null : compare, intervalFrom, scaleOnly: !outsideTones,
+        guide, targets, compare: compare === active.scale ? null : compare, intervalFrom, scaleOnly: !outsideTones, badges,
       }),
-    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare, intervalFrom, outsideTones],
+    [keyTonic, keyMode, active, position, labelMode, current, next, showNext, view, guide, targets, compare, intervalFrom, outsideTones, badges],
   );
   const pos = active.pattern;
   const neighbourBoxes = useMemo(
@@ -170,6 +170,7 @@ export default function App() {
       k: () => useApp.getState().toggleClick(),
       t: () => useApp.getState().toggleGuide(),
       n: () => useApp.getState().toggleNeighbours(),
+      b: () => useApp.getState().toggleBadges(),
       c: () => {
         if (useApp.getState().song) useApp.getState().cycleFollow();
         else useApp.getState().showToast('스케일 따라가기는 곡을 재생할 때 쓰는 기능이에요');
