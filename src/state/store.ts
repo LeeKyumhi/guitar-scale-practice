@@ -40,6 +40,9 @@ export type AppState = {
   /** Draw the current chord's notes that the scale lacks. */
   outsideTones: boolean;
   toggleOutsideTones: () => void;
+  /** Degree badges beside note names, measured from the current chord. */
+  badges: boolean;
+  toggleBadges: () => void;
   /** Overlay another scale on the same root (session only). */
   compare: ScaleType | null;
   setCompare: (s: ScaleType | null) => void;
@@ -154,6 +157,12 @@ export const useApp = create<AppState>((set, get) => ({
     const on = !get().outsideTones;
     set({ outsideTones: on });
     get().showToast(on ? '스케일 밖 코드음 표시 켬' : '스케일 밖 코드음 숨김 · 스케일 음만');
+  },
+  badges: true,
+  toggleBadges: () => {
+    const on = !get().badges;
+    set({ badges: on });
+    get().showToast(on ? '도수 배지 켬 · 음이름 옆에 지금 코드 기준 도수' : '도수 배지 끔');
   },
   compare: null,
   setCompare: (compare) => set({ compare }),
@@ -300,7 +309,7 @@ export const useApp = create<AppState>((set, get) => ({
 }));
 
 function appPrefs(s: AppState, lastSongId: string | null): AppPrefs {
-  return { lastSongId, labelMode: s.labelMode, view: s.view, system: s.system, guide: s.guide, nextMarks: s.nextMarks, outsideTones: s.outsideTones };
+  return { lastSongId, labelMode: s.labelMode, view: s.view, system: s.system, guide: s.guide, nextMarks: s.nextMarks, outsideTones: s.outsideTones, badges: s.badges };
 }
 
 /** Persist per-song view prefs and app prefs whenever they change. */
@@ -312,7 +321,7 @@ useApp.subscribe((s, prev) => {
   }
   if (
     s.labelMode !== prev.labelMode || s.view !== prev.view || s.system !== prev.system || s.guide !== prev.guide ||
-    s.nextMarks !== prev.nextMarks || s.outsideTones !== prev.outsideTones
+    s.nextMarks !== prev.nextMarks || s.outsideTones !== prev.outsideTones || s.badges !== prev.badges
   ) {
     void db.saveAppPrefs(appPrefs(s, s.song?.id ?? null));
   }

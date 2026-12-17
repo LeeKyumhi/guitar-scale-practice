@@ -27,7 +27,7 @@ export const deleteBlob = (key: string) => del(key, blobs);
 export const getSongPrefs = (id: string) => get<SongPrefs>(id, songPrefs);
 export const saveSongPrefs = (id: string, p: SongPrefs) => set(id, p, songPrefs);
 
-const DEFAULT_APP: AppPrefs = { lastSongId: null, labelMode: 'name', view: 'all', system: 'box', guide: false, nextMarks: true, outsideTones: true };
+const DEFAULT_APP: AppPrefs = { lastSongId: null, labelMode: 'name', view: 'all', system: 'box', guide: false, nextMarks: true, outsideTones: true, badges: true };
 export async function getAppPrefs(): Promise<AppPrefs> {
   return { ...DEFAULT_APP, ...((await get<AppPrefs>('prefs', app)) ?? {}) };
 }

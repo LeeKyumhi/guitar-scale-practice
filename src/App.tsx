@@ -93,7 +93,7 @@ export default function App() {
     void db.getAppPrefs().then((p) => {
       useApp.getState().setSystem(p.system);
       useApp.getState().setGuide(p.guide);
-      useApp.setState({ nextMarks: p.nextMarks, outsideTones: p.outsideTones });
+      useApp.setState({ nextMarks: p.nextMarks, outsideTones: p.outsideTones, badges: p.badges });
       setLabelMode(p.labelMode);
       setView(p.view);
       if (p.lastSongId) void openSong(p.lastSongId);

@@ -32,4 +32,4 @@ export type SongPrefs = {
   chordScales?: ChordScaleMap;
 };
 
-export type AppPrefs = { lastSongId: string | null; labelMode: LabelMode; view: ViewMode; system: PositionSystem; guide: boolean; nextMarks: boolean; outsideTones: boolean };
+export type AppPrefs = { lastSongId: string | null; labelMode: LabelMode; view: ViewMode; system: PositionSystem; guide: boolean; nextMarks: boolean; outsideTones: boolean; badges: boolean };
