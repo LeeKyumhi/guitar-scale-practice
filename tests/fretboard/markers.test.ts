@@ -180,3 +180,44 @@ describe('nextLabelMode (D key)', () => {
     expect(label(0)).toBe('♭7'); // C over D
   });
 });
+
+describe('computeMarkers: degree badges', () => {
+  const on = { ...base, badges: true };
+  it('measures from the current chord root, inside the position only', () => {
+    const ms = computeMarkers({ ...on, current: chord('Am') });
+    expect(at(ms, 5, 5)?.badge).toBe('1');   // A
+    expect(at(ms, 0, 8)?.badge).toBe('♭3');  // C
+    expect(at(ms, 4, 5)?.badge).toBe('4');   // D
+    expect(at(ms, 5, 3)?.badge).toBeUndefined(); // G, outside box 1
+  });
+  it('follows a non-tonic chord: over G, A is 2 and C is 4', () => {
+    const ms = computeMarkers({ ...on, current: chord('G') });
+    expect(at(ms, 5, 5)?.badge).toBe('2');
+    expect(at(ms, 0, 8)?.badge).toBe('4');
+  });
+  it('slash chord: measured from the chord root, not the bass', () => {
+    const ms = computeMarkers({ ...on, current: chord('C/D') });
+    expect(at(ms, 0, 8)?.badge).toBe('1'); // C
+  });
+  it('no chord or N.C.: measured from the scale root', () => {
+    expect(at(computeMarkers(on), 0, 8)?.badge).toBe('♭3');
+    expect(at(computeMarkers({ ...on, current: chord('N.C.') }), 0, 8)?.badge).toBe('♭3');
+    expect(at(computeMarkers({ ...on, position: 0, scaleRoot: 2, scale: 'dorian' }), 3, 0)?.badge).toBe('1'); // open D
+  });
+  it('whole neck (position 0): every root/chord/scale marker has a badge', () => {
+    const ms = computeMarkers({ ...on, position: 0 });
+    expect(ms.every((m) => typeof m.badge === 'string')).toBe(true);
+  });
+  it('off, degree labels, chord-degree labels and interval mode: no badges', () => {
+    for (const ms of [
+      computeMarkers(base),
+      computeMarkers({ ...on, labelMode: 'degree' }),
+      computeMarkers({ ...on, labelMode: 'chord', current: chord('Am') }),
+      computeMarkers({ ...on, intervalFrom: { string: 5, fret: 5 } }),
+    ]) expect(ms.some((m) => m.badge !== undefined)).toBe(false);
+  });
+  it('next-chord and comparison notes get no badge', () => {
+    const ms = computeMarkers({ ...on, position: 0, current: chord('Am'), next: chord('E7'), showNext: true, compare: 'blues' });
+    expect(ms.filter((m) => m.kind === 'next' || m.kind === 'extra').every((m) => m.badge === undefined)).toBe(true);
+  });
+});
