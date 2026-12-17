@@ -31,6 +31,8 @@ export type Marker = {
   target: boolean;
   interval: IntervalRole | null;
   label: string;
+  /** Degree of this note from the current chord's root (the scale root without a chord), shown beside the note name. */
+  badge?: string;
 };
 
 export type MarkerArgs = {
@@ -57,6 +59,8 @@ export type MarkerArgs = {
   intervalFrom?: Cell | null;
   /** Only the scale's own notes: chord tones, next-chord notes and targets outside the scale are left out (comparison notes stay). */
   scaleOnly?: boolean;
+  /** Degree badges: with note-name labels, mark each root/chord/scale note in the position with its degree from the current chord. */
+  badges?: boolean;
 };
 
 function labelFor(pc: Pc, a: MarkerArgs, spelled?: Map<Pc, string>): string {
@@ -79,6 +83,8 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
   const ivPc = a.intervalFrom ? mod12(OPEN_MIDI[a.intervalFrom.string] + a.intervalFrom.fret) : null;
   const arp = new Set(ivPc === null ? [] : arpeggioPcs(ivPc, scale));
   const extras = new Set(a.compare ? scalePcs(scaleRoot, a.compare).filter((p) => !scale.has(p)) : []);
+  // Badges only next to note names: degree labels already say it, and interval mode labels from the clicked note.
+  const badgeRoot = a.badges && a.labelMode === 'name' && !a.intervalFrom ? (a.current && a.current.rootPc !== null ? a.current.rootPc : scaleRoot) : null;
 
   const out: Marker[] = [];
   for (let s = 0; s < 6; s++) {
@@ -105,7 +111,7 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
       if (a.view === 'chordTones' && a.current && kind === 'scale' && !(inNext && inScale) && !(isTarget && inPosition)) continue;
       if (a.view === 'chordTones' && a.current && kind === 'extra') continue;
 
-      out.push({
+      const m: Marker = {
         string: s,
         fret: f,
         pc,
@@ -123,7 +129,9 @@ export function computeMarkers(a: MarkerArgs): Marker[] {
           : arp.has(pc) ? 'arp'
           : 'dim',
         label: ivPc !== null ? degreeLabel(pc, ivPc) : kind === 'extra' ? degreeLabel(pc, scaleRoot) : labelFor(pc, a, inCur ? spelled : undefined),
-      });
+      };
+      if (badgeRoot !== null && inPosition && (kind === 'root' || kind === 'chord' || kind === 'scale')) m.badge = degreeLabel(pc, badgeRoot);
+      out.push(m);
     }
   }
   return out;

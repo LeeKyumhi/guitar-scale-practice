@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { MAX_FRET } from '../music/notes';
 import type { Position } from '../music/positions';
 import type { Marker } from './markers';
+import { outlinePolygons, polygonPath, stringSpans, type OutlineGeo } from './outline';
 import type { FretRange } from './zoom';
 
 const W = 1400;
@@ -52,6 +53,18 @@ function geometry(range: FretRange): Geo {
   };
 }
 
+/** A shape's outline: each string's cells, inset a little from the fret wires; outer edges meet the board's top and bottom. */
+function shapePaths(p: Position, g: Geo): string[] {
+  const { start, COL_W, ROW, TOP, BOT, y } = g;
+  const geo: OutlineGeo = {
+    left: (f) => PAD_L + (f - start) * COL_W + 3,
+    right: (f) => PAD_L + (f - start + 1) * COL_W - 3,
+    top: (s) => (s === 0 ? TOP + 3 : y(s) - ROW / 2),
+    bottom: (s) => (s === 5 ? BOT - 3 : y(s) + ROW / 2),
+  };
+  return outlinePolygons(stringSpans(p), geo).map(polygonPath);
+}
+
 export const COLORS = {
   root: '#ff7a59',
   chord: '#ffcf5c',
@@ -91,6 +104,7 @@ function Note({ m, g, onClick, dimOutside }: { m: Marker; g: Geo; onClick?: (c: 
   const stroke = m.outOfScale ? color : m.kind === 'scale' && m.inPosition ? 'rgba(255,255,255,.16)' : 'none';
   const cx = g.x(m.fret);
   const cy = g.y(m.string);
+  const badgeColor = m.kind === 'root' ? COLORS.root : m.kind === 'chord' ? COLORS.chord : '#8a92a3';
   return (
     <g
       className={'fb-note' + (solid ? ' solid' : '') + (onClick ? ' clickable' : '')}
@@ -119,6 +133,14 @@ function Note({ m, g, onClick, dimOutside }: { m: Marker; g: Geo; onClick?: (c: 
       <text x={cx} y={cy + R * 0.36} fontSize={R * 0.95} fontWeight={700} textAnchor="middle" style={{ fill: textColor }}>
         {m.label}
       </text>
+      {m.badge && (
+        <g className="fb-badge">
+          <circle cx={cx + R * 0.78} cy={cy - R * 0.78} r={R * 0.55} fill="#0c0e13" stroke={badgeColor} strokeWidth={1.4} />
+          <text x={cx + R * 0.78} y={cy - R * 0.78 + R * 0.2} fontSize={R * 0.55} fontWeight={800} textAnchor="middle" style={{ fill: badgeColor }}>
+            {m.badge}
+          </text>
+        </g>
+      )}
     </g>
   );
 }
@@ -140,11 +162,9 @@ function FretboardImpl({
   dimOutside?: boolean;
 }) {
   const g = geometry(range);
-  const { start, end, H, padT, COL_W, ROW, R, TOP, BOT, x, line, y } = g;
+  const { start, end, H, padT, ROW, R, TOP, BOT, x, line, y } = g;
   const frets = Array.from({ length: end - start + 1 }, (_, i) => start + i);
   const inPos = (f: number) => !!position && f >= position.minFret && f <= position.maxFret;
-  const boxStart = position ? Math.max(position.minFret, start) : 0;
-  const boxEnd = position ? Math.min(position.maxFret, end) : -1;
   const boardL = PAD_L;
   const boardR = W - PAD_R;
   const inlayR = R * 0.3;
@@ -179,37 +199,32 @@ function FretboardImpl({
           <path key={'g' + i} d={d} fill="none" stroke={i % 3 ? '#1a100a' : '#4a3222'} strokeWidth={i % 4 ? 0.8 : 1.4} opacity={0.35} />
         ))}
         {start === 0 && <rect x={boardL} y={TOP} width={line(0) - boardL} height={BOT - TOP} fill="#120c08" opacity={0.55} />}
-        {position && boxEnd >= boxStart && (
-          <rect
-            className="fb-box"
-            x={PAD_L + (boxStart - start) * COL_W}
-            y={TOP}
-            width={(boxEnd - boxStart + 1) * COL_W}
-            height={BOT - TOP}
-            fill="rgba(130,170,255,.19)"
-            stroke="rgba(160,195,255,.85)"
-            strokeWidth={1.5}
-          />
-        )}
-        {neighbours.map((p, i) => {
-          const s = Math.max(p.minFret, start);
-          const e = Math.min(p.maxFret, end);
-          if (e < s) return null;
-          return (
-            <rect
-              key={'nb' + i}
-              x={PAD_L + (s - start) * COL_W + 3}
-              y={TOP + 3}
-              width={(e - s + 1) * COL_W - 6}
-              height={BOT - TOP - 6}
-              rx={6}
+        {position &&
+          shapePaths(position, g).map((d, i) => (
+            <path
+              key={'pos' + i}
+              className="fb-box"
+              d={d}
+              fill="rgba(130,170,255,.14)"
+              stroke="rgba(160,195,255,.85)"
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+          ))}
+        {neighbours.flatMap((p, i) =>
+          shapePaths(p, g).map((d, j) => (
+            <path
+              key={'nb' + i + '-' + j}
+              className="fb-nbox"
+              d={d}
               fill="none"
               stroke="rgba(226,232,244,.55)"
               strokeWidth={1.6}
               strokeDasharray="7 6"
+              strokeLinejoin="round"
             />
-          );
-        })}
+          )),
+        )}
       </g>
       <rect x={boardL} y={TOP} width={boardR - boardL} height={BOT - TOP} rx={6} fill="none" stroke="rgba(233,222,196,.18)" strokeWidth={1.5} />
 

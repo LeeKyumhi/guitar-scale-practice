@@ -175,7 +175,7 @@ export function ScaleDock({ keyLocked }: { keyLocked: boolean }) {
 }
 
 export function ViewControls() {
-  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus, song, guide, toggleGuide, neighbours, toggleNeighbours, nextMarks, toggleNextMarks, outsideTones, toggleOutsideTones } = useApp();
+  const { labelMode, view, setLabelMode, setView, zoom, toggleZoom, setFocus, song, guide, toggleGuide, neighbours, toggleNeighbours, nextMarks, toggleNextMarks, outsideTones, toggleOutsideTones, badges, toggleBadges } = useApp();
   return (
     <span className="view-controls">
       {song && (
@@ -193,6 +193,16 @@ export function ViewControls() {
           ○ 스케일 밖 음
         </button>
       )}
+      <button
+        type="button"
+        className={'chip' + (badges ? ' on' : '')}
+        aria-pressed={badges}
+        disabled={labelMode !== 'name'}
+        title={'도수 배지 (B) — 음이름 옆에 지금 코드 기준 도수' + (labelMode !== 'name' ? ' · 음이름 라벨에서만' : '')}
+        onClick={(e) => { toggleBadges(); e.currentTarget.blur(); }}
+      >
+        ① 도수 배지
+      </button>
       <button type="button" className={'chip' + (neighbours ? ' on' : '')} title="이웃 포지션 (N) — 앞뒤 포지션 범위를 점선으로" onClick={(e) => { toggleNeighbours(); e.currentTarget.blur(); }}>
         ⇆ 이웃
       </button>

@@ -97,4 +97,12 @@ describe('store: display toggles', () => {
     expect(typeof p.nextMarks).toBe('boolean');
     expect(typeof p.outsideTones).toBe('boolean');
   });
+  it('degree badges start on, toggle off and are remembered', async () => {
+    expect(useApp.getState().badges).toBe(true);
+    useApp.setState({ badges: true });
+    useApp.getState().toggleBadges();
+    expect(useApp.getState().badges).toBe(false);
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await db.getAppPrefs()).badges).toBe(false);
+  });
 });
